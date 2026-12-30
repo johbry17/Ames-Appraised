@@ -1,0 +1,55 @@
+---
+title: "Ames Appraised"
+subtitle: "What determines a house's sale price — and how well can we predict it?"
+author: "Bryan C. Johns"
+date: last-modified
+---
+
+The Ames Housing dataset is one of the richest publicly available records of residential property transactions: 2,930 sales in a single mid-size Iowa city, documented with 80+ features covering everything from basement square footage to kitchen quality to neighborhood. It's become a standard benchmark for regression work precisely because it's complex enough to exercise real preprocessing and engineering decisions, while small enough to understand completely.
+
+This project works through the full supervised regression workflow — from exploratory analysis through feature engineering, model comparison, hyperparameter tuning, and SHAP interpretation — and documents the reasoning behind every significant decision along the way.
+
+---
+
+## Key Findings
+
+::: {.callout-note appearance="minimal"}
+**Best model:** XGBoost (tuned) — Test R² = **0.953**, Test RMSE = **$19,514**, Test MAE = **$12,306**
+:::
+
+**The top predictor is an interaction term.** The engineered feature `QualArea` — overall quality rating multiplied by above-ground living area — ranks first by feature importance, outperforming either component alone. Quality and size together determine value in a way that isn't simply additive: a 2,000 sq ft house rated 8 out of 10 for quality is worth considerably more than twice a 1,000 sq ft house rated 4. The interaction captures this compounding effect.
+
+**Regularization matters more than model complexity here.** The near-tie between XGBoost (CV RMSE 0.117) and Elastic Net (CV RMSE 0.118) suggests the problem has substantial linear structure. Meanwhile, unregularized ordinary least-squares fails catastrophically — CV RMSE in the hundreds of millions — demonstrating concretely why Ridge and Lasso exist.
+
+**Neighborhood encodes what features can't.** After quality and area predictors, `MS Zoning` and `Neighborhood` indicators appear prominently in feature importance and SHAP analysis, capturing location premiums that no physical measurement fully explains.
+
+---
+
+## Explore the Work
+
+| | |
+|---|---|
+| [**Overview**](reports/overview.qmd) | The analytical story: what the data reveals and what the model finds |
+| [**Analysis**](reports/analysis.qmd) | Key EDA findings and modeling results with visualizations |
+| [**Methods**](reports/methods.qmd) | Technical approach, pipeline design, and evaluation methodology |
+| [**Data**](reports/data.qmd) | Dataset documentation, features, and preprocessing decisions |
+
+**Detailed notebooks:**
+
+- [EDA Notebook](notebooks/01_eda.html) — Full exploratory analysis with all visualizations
+- [Modeling Notebook](notebooks/02_modeling.html) — Complete training, evaluation, and interpretation
+
+---
+
+## Project at a Glance
+
+| | |
+|---|---|
+| **Dataset** | Ames Housing (De Cock, 2011) — 2,930 residential sales, 2006–2010 |
+| **Task** | Supervised regression: predict `SalePrice` |
+| **Models compared** | 8 candidates: OLS through XGBoost |
+| **Best model** | XGBoost (tuned with RandomizedSearchCV) |
+| **Test R²** | 0.953 |
+| **Test MAE** | $12,306 |
+| **Top predictor** | QualArea (quality × living area interaction) |
+| **Code** | [github.com/johbry17/Ames-Appraised](https://github.com/johbry17/Ames-Appraised) |

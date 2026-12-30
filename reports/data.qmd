@@ -1,0 +1,195 @@
+---
+title: "Data"
+subtitle: "What the Ames Housing dataset is and how it's prepared"
+author: "Bryan C. Johns"
+date: last-modified
+---
+
+## Source and Provenance
+
+The **Ames Housing Dataset** was compiled by Dean De Cock of Truman State University and published in 2011 as a contemporary alternative to the aging Boston Housing dataset. It has since become one of the most widely used benchmarks for regression work in machine learning education and research.
+
+**Primary reference:**
+
+> De Cock, D. (2011). Ames, Iowa: Alternative to the Boston Housing Data as an End of Semester Regression Project. *Journal of Statistics Education*, 19(3). <http://jse.amstat.org/v19n3/decock.pdf>
+
+The raw data file (`AmesHousing.csv`) is stored at `data/AmesHousing.csv` in this repository.
+
+---
+
+## Dataset Structure
+
+| Property | Value |
+|---|---|
+| **Observations** | 2,930 residential sales |
+| **Period** | January 2006 – July 2010 |
+| **Geography** | Ames, Iowa, USA |
+| **Features (original)** | 82 total (80 predictors + 1 target + 1 identifier) |
+| **Numerical features** | 37 |
+| **Categorical features** | 43 |
+| **Target variable** | `SalePrice` — final sale price in USD |
+| **Target range** | \$12,789 – \$745,000 |
+| **Target median** | ~\$163,000 |
+
+Two identifier columns (`Order` and `PID`) are dropped immediately after loading. They carry no predictive signal.
+
+---
+
+## Feature Groups
+
+The 80 predictor columns organize naturally into these groups:
+
+### Location and zoning
+- `MS Zoning` — general zoning classification (residential low density, residential medium density, etc.)
+- `Neighborhood` — 28 distinct neighborhoods within Ames city limits
+- `Condition 1`, `Condition 2` — proximity to main roads or railroads
+- `Street`, `Alley` — road access type
+
+### Lot and parcel
+- `Lot Area` — lot size in square feet (continuous; heavily right-skewed)
+- `Lot Frontage` — linear feet of street connected to the property (~17% missing; random)
+- `Lot Shape` — regularity of lot shape (ordinal: Reg/IR1/IR2/IR3)
+- `Lot Config` — lot configuration (corner lot, inside lot, etc.)
+- `Land Contour`, `Land Slope` — topography descriptors
+
+### Building characteristics
+- `Bldg Type` — type of dwelling (single-family, duplex, townhouse, etc.)
+- `House Style` — number of stories and style
+- `Overall Qual` — overall material and finish quality, rated 1–10 (most predictive single feature)
+- `Overall Cond` — overall condition rating, rated 1–10
+- `Year Built` — original construction year
+- `Year Remod/Add` — year of most recent remodel or addition
+- `Roof Style`, `Roof Matl` — roof type and material
+- `Exterior 1st`, `Exterior 2nd` — exterior covering material
+- `Mas Vnr Type`, `Mas Vnr Area` — masonry veneer type and area
+
+### Interior and room features
+- `1st Flr SF`, `2nd Flr SF`, `Low Qual Fin SF` — floor areas by level
+- `Gr Liv Area` — total above-ground living area (strong predictor; r ≈ 0.71)
+- `Bedroom AbvGr`, `Kitchen AbvGr`, `TotRms AbvGrd` — room counts
+- `Exter Qual`, `Exter Cond` — exterior quality and condition ratings
+- `Kitchen Qual`, `Heating QC` — room-level quality ratings
+
+### Basement
+- `Total Bsmt SF`, `BsmtFin SF 1`, `BsmtFin SF 2`, `Bsmt Unf SF` — basement area components
+- `Bsmt Qual`, `Bsmt Cond`, `Bsmt Exposure` — basement quality and exposure
+- `BsmtFin Type 1`, `BsmtFin Type 2` — finish type ratings
+- `Bsmt Full Bath`, `Bsmt Half Bath` — basement bathroom counts
+
+### Garage
+- `Garage Type` — location/type of garage (attached, detached, built-in, etc.)
+- `Garage Yr Blt` — year garage was built (NA for houses without garages; filled with 0)
+- `Garage Finish` — interior finish of garage (ordinal: Fin/RFn/Unf/None)
+- `Garage Cars`, `Garage Area` — capacity and area
+- `Garage Qual`, `Garage Cond` — quality and condition ratings
+
+### Utilities and systems
+- `Heating` — type of heating system
+- `Central Air` — central air conditioning (Y/N; encoded 1/0)
+- `Electrical` — electrical system type
+- `Utilities` — type of utilities available
+
+### Outdoor features
+- `Wood Deck SF`, `Open Porch SF`, `Enclosed Porch`, `3Ssn Porch`, `Screen Porch` — porch and deck areas
+- `Pool Area`, `Pool QC` — pool area and quality (>99% missing; structural)
+- `Fence` — fence quality (>80% missing; structural)
+- `Fireplaces`, `Fireplace Qu` — count and quality rating
+
+### Sale context
+- `Mo Sold`, `Yr Sold` — month and year of sale
+- `Sale Type` — type of sale (warranty deed, contract, etc.)
+- `Sale Condition` — condition of sale (normal, abnormal, partial, etc.)
+
+---
+
+## Missing Values
+
+19 columns have missing values. These split into two categories:
+
+### Structural missingness (14 columns)
+
+A null value encodes the **absence of a feature**, not a recording failure. The correct response is a sentinel value, not statistical imputation.
+
+| Column | Missing % | Treatment | Interpretation |
+|---|---|---|---|
+| `Pool QC` | 99.5% | → `"None"` | No pool |
+| `Misc Feature` | 96.3% | → `"None"` | No miscellaneous feature |
+| `Alley` | 93.8% | → `"None"` | No alley access |
+| `Fence` | 80.8% | → `"None"` | No fence |
+| `Fireplace Qu` | 47.3% | → `"None"` | No fireplace |
+| `Garage*` (5 cols) | ~5.4% each | → `"None"` / 0 | No garage |
+| `Bsmt*` (5 cols) | ~2.5% each | → `"None"` / 0 | No basement |
+| `Mas Vnr Type`, `Mas Vnr Area` | 0.6% | → `"None"` / 0 | No masonry veneer |
+
+### Random missingness (5 columns)
+
+| Column | Missing % | Treatment | Interpretation |
+|---|---|---|---|
+| `Lot Frontage` | 16.7% | Median imputation (pipeline) | Recording gap |
+| `Garage Yr Blt` | 5.4% | 0 (no garage) | Pre-filled as sentinel |
+| `Electrical` | 0.03% | Mode imputation (pipeline) | Recording gap |
+
+---
+
+## Engineered Features
+
+Ten features are derived from the raw columns before the pipeline:
+
+| Feature | Construction | Replaces / augments |
+|---|---|---|
+| `TotalSF` | `1st Flr SF` + `2nd Flr SF` + `Total Bsmt SF` | Aggregates correlated area family |
+| `HouseAge` | 2010 − `Year Built` | Age in years at time of sale |
+| `RemodelAge` | 2010 − `Year Remod/Add` | Years since last renovation |
+| `WasRemodeled` | 1 if `Year Remod/Add` > `Year Built` | Binary renovation indicator |
+| `TotalBath` | `Full Bath` + 0.5×`Half Bath` + `Bsmt Full Bath` + 0.5×`Bsmt Half Bath` | Aggregates bathroom count columns |
+| `QualArea` | `Overall Qual` × `Gr Liv Area` | Quality–size interaction (top predictor) |
+| `HasPool` | 1 if `Pool Area` > 0 | Sparse presence flag |
+| `HasGarage` | 1 if `Garage Area` > 0 | Presence flag |
+| `HasFireplace` | 1 if `Fireplaces` > 0 | Presence flag |
+| `Has2ndFloor` | 1 if `2nd Flr SF` > 0 | Presence flag |
+
+**Reference year (2010):** Age features use 2010 as the reference because the dataset covers sales through July 2010 and 2010 is the round number at the boundary. For a production system, this reference would need to be updated with new data.
+
+---
+
+## Ordinal Encoding
+
+20 quality and condition columns are mapped to integers before the pipeline rather than one-hot encoded. The box plots in the EDA confirm that every column listed here shows a clear monotone relationship with sale price — encoding as integers preserves this information in a single column:
+
+| Encoding | Columns |
+|---|---|
+| Ex=5, Gd=4, TA=3, Fa=2, Po=1, None=0 | `Exter Qual/Cond`, `Bsmt Qual/Cond`, `Heating QC`, `Kitchen Qual`, `Fireplace Qu`, `Garage Qual/Cond`, `Pool QC` |
+| Gd=4, Av=3, Mn=2, No=1, None=0 | `Bsmt Exposure` |
+| GLQ=6, ALQ=5, BLQ=4, Rec=3, LwQ=2, Unf=1, None=0 | `BsmtFin Type 1/2` |
+| Fin=3, RFn=2, Unf=1, None=0 | `Garage Finish` |
+| Y=2, P=1, N=0 | `Paved Drive` |
+| GdPrv=4, MnPrv=3, GdWo=2, MnWw=1, None=0 | `Fence` |
+| Reg=4, IR1=3, IR2=2, IR3=1 | `Lot Shape` |
+| Gtl=3, Mod=2, Sev=1 | `Land Slope` |
+| Typ=8, Min1=7, Min2=6, Mod=5, Maj1=4, Maj2=3, Sev=2, Sal=1 | `Functional` |
+| Y=1, N=0 | `Central Air` |
+
+`MS SubClass` is cast to string (not ordinal-encoded) because its integer codes represent housing type categories (20=1-story 1946+, 30=1-story 1945−, etc.) with no inherent ordering.
+
+---
+
+## Pipeline Transformations (Training Only)
+
+After the pre-pipeline steps above, the sklearn pipeline applies:
+
+1. **Numerical columns**: `SimpleImputer(strategy="median")` for remaining NaN values, then `StandardScaler` for linear models only
+2. **Categorical columns**: `SimpleImputer(strategy="most_frequent")` for remaining NaN values, then `OneHotEncoder(handle_unknown="ignore", sparse_output=False)`
+
+All statistics (medians, modes, encoder categories, scaler parameters) are computed on training data only. The pipeline is never fit on test data.
+
+---
+
+## Limitations and Caveats
+
+**Geographic and temporal scope.** This dataset covers one city over five years. The price structure it captures reflects Ames, Iowa in 2006–2010. Models trained on it would not generalize to other cities or time periods without retraining on local data.
+
+**Partial sales and abnormal transactions.** `Sale Condition` indicates whether a sale was normal, abnormal (foreclosure, etc.), partial (new construction not complete at time of sale), or other non-standard types. The two most extreme partial-sale outliers were removed; others remain and may add noise to training.
+
+**Subjective quality ratings.** `Overall Qual` is the strongest predictor in the dataset, but it's assigned by human appraisers using subjective criteria. Any systematic drift in how this rating was assigned over time, or differences across appraisers, could affect model performance on new data.
+
+**The 2008–2010 market.** The dataset spans the peak of the housing bubble (2006–2007) through the early foreclosure crisis (2008–2010). The price-feature relationships may have been unstable within this period in ways a simple random split doesn't expose.

@@ -1,0 +1,66 @@
+﻿project:
+  type: website
+  output-dir: docs
+  render:
+    - index.qmd
+    - reports/overview.qmd
+    - reports/analysis.qmd
+    - reports/methods.qmd
+    - reports/data.qmd
+  resources:
+    - scripts/site.js
+    - results/
+
+website:
+  title: "Ames Appraised"
+  description: "A supervised regression project predicting residential sale prices from the Ames Housing dataset."
+  site-url: "https://johbry17.github.io/Ames-Appraised/"
+  open-graph: true
+  back-to-top-navigation: true
+  navbar:
+    left:
+      - text: Home
+        href: index.qmd
+      - text: Overview
+        href: reports/overview.qmd
+      - text: Analysis
+        href: reports/analysis.qmd
+      - text: Methods
+        href: reports/methods.qmd
+      - text: Data
+        href: reports/data.qmd
+    right:
+      - text: "EDA Notebook"
+        href: notebooks/01_eda.html
+      - text: "Modeling Notebook"
+        href: notebooks/02_modeling.html
+      - icon: github
+        href: https://github.com/johbry17/Ames-Appraised
+  page-footer:
+    left: "Dataset: De Cock (2011), <em>Journal of Statistics Education</em> 19(3)"
+    center: "© <span id='copyright-year'>2026</span> Bryan C. Johns"
+    right:
+      - text: Portfolio
+        href: https://informedwanderer.com
+      - text: LinkedIn
+        href: https://www.linkedin.com/in/b-johns/
+      - text: GitHub
+        href: https://github.com/johbry17
+
+format:
+  html:
+    author-meta: "Bryan C. Johns"
+    theme: [cosmo, css/observatory-light.scss]
+    toc: true
+    toc-depth: 3
+    number-sections: false
+    code-fold: true
+    code-tools: false
+    smooth-scroll: true
+    include-after-body:
+      - text: |
+          <script src="scripts/site.js"></script>
+
+execute:
+  warning: false
+  message: false

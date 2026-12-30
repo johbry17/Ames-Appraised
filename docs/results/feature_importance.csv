@@ -1,0 +1,258 @@
+Feature,Importance
+QualArea,0.12619454
+Overall Qual,0.08834084
+TotalSF,0.05761379
+Garage Cars,0.04903141
+Kitchen Qual,0.047824252
+Central Air,0.046266228
+Bsmt Qual,0.038678166
+Exter Qual,0.035303276
+MS Zoning_RM,0.0323192
+Fireplace Qu,0.029555373
+MS Zoning_RL,0.026501196
+Neighborhood_OldTown,0.023863861
+Garage Cond,0.023707137
+TotalBath,0.022232827
+Paved Drive,0.02185882
+Garage Finish,0.017486736
+RemodelAge,0.011605586
+Year Built,0.011377733
+Year Remod/Add,0.011172645
+Fireplaces,0.010980849
+Sale Condition_Abnorml,0.0086904615
+Total Bsmt SF,0.008679294
+Overall Cond,0.008590509
+BsmtFin SF 1,0.008302657
+BsmtFin Type 1,0.0081413025
+Bsmt Full Bath,0.007947759
+Bsmt Exposure,0.0074478583
+Functional,0.006641861
+Roof Style_Hip,0.0062640337
+HouseAge,0.005662825
+Neighborhood_Crawfor,0.005019203
+Exter Cond,0.00473316
+MS SubClass_30,0.004541383
+Exterior 1st_Wd Sdng,0.0043715537
+1st Flr SF,0.004222601
+Heating QC,0.004200486
+Lot Area,0.0040105344
+MS Zoning_C (all),0.0037323115
+Garage Yr Blt,0.003564923
+Kitchen AbvGr,0.0035622907
+Garage Area,0.0032387266
+Sale Type_New,0.0030188204
+Sale Condition_Partial,0.0029861743
+Neighborhood_SWISU,0.0028310833
+Screen Porch,0.0027441354
+MS Zoning_FV,0.0027405638
+Sale Condition_Normal,0.0027247581
+Land Contour_HLS,0.0026527147
+Exterior 1st_AsbShng,0.002624237
+Bldg Type_1Fam,0.0025818183
+Condition 1_Norm,0.0023537702
+Half Bath,0.0023197704
+Garage Type_Detchd,0.0022845294
+Foundation_BrkTil,0.0022434173
+Sale Condition_Family,0.0021119304
+Roof Style_Gable,0.0021005545
+Yr Sold,0.0019505392
+Land Slope,0.0018869801
+MS SubClass_20,0.0018268882
+Lot Config_Inside,0.001747716
+Exterior 1st_BrkFace,0.0017473932
+Condition 1_Feedr,0.0017071442
+Foundation_PConc,0.0016626252
+Sale Type_COD,0.0016358322
+Sale Condition_Alloca,0.0015888578
+Exterior 1st_VinylSd,0.0015718335
+Wood Deck SF,0.0015702961
+Exterior 2nd_Plywood,0.0014838029
+MS Zoning_RH,0.0014672369
+Condition 1_Artery,0.0014640462
+Lot Frontage,0.0014395943
+Lot Config_Corner,0.0014358042
+Pool QC,0.0013929802
+2nd Flr SF,0.0013749108
+Neighborhood_Somerst,0.001340796
+Neighborhood_BrkSide,0.0013378694
+Enclosed Porch,0.0013365053
+Neighborhood_GrnHill,0.0013057473
+Bsmt Cond,0.0012941442
+Sale Type_WD ,0.0012574815
+Gr Liv Area,0.0012432343
+Electrical_FuseA,0.0012380993
+Land Contour_Lvl,0.0012376414
+Exterior 2nd_MetalSd,0.001235587
+Bedroom AbvGr,0.0011749802
+Neighborhood_Edwards,0.0011657493
+Misc Val,0.0011595961
+MS SubClass_190,0.0011586697
+Garage Qual,0.001140384
+Alley_Pave,0.0011289872
+MS SubClass_70,0.0011274514
+Neighborhood_SawyerW,0.0011025508
+Neighborhood_NAmes,0.0011000796
+Open Porch SF,0.0010934639
+Mas Vnr Area,0.0010810617
+Exterior 2nd_AsbShng,0.0010801423
+Alley_None,0.0010716927
+Bsmt Unf SF,0.0010305223
+Foundation_CBlock,0.0010293166
+Roof Style_Flat,0.0010184128
+Mo Sold,0.0010147508
+Electrical_SBrkr,0.0010126922
+Roof Matl_CompShg,0.0010056796
+Mas Vnr Type_None,0.0010027792
+BsmtFin SF 2,0.000984424
+Lot Shape,0.0009837569
+Bsmt Half Bath,0.0009803915
+Exterior 1st_MetalSd,0.000972853
+Exterior 2nd_Wd Sdng,0.00097129843
+Street_Grvl,0.00094549067
+Neighborhood_CollgCr,0.0009326022
+Mas Vnr Type_BrkFace,0.0009205151
+House Style_1Story,0.0009178619
+House Style_1.5Fin,0.00091658224
+Pool Area,0.0009103187
+Land Contour_Bnk,0.00090497953
+Exterior 2nd_HdBoard,0.0009036924
+Neighborhood_Sawyer,0.0008904606
+WasRemodeled,0.00088048447
+Neighborhood_StoneBr,0.0008773309
+Heating_GasW,0.0008762089
+Roof Style_Mansard,0.00087252376
+Neighborhood_ClearCr,0.00085615047
+TotRms AbvGrd,0.00085473387
+Roof Matl_Tar&Grv,0.0008508427
+Full Bath,0.0008390516
+Sale Type_Oth,0.00083671877
+Neighborhood_Mitchel,0.0008131697
+Garage Type_Basment,0.000798149
+Exterior 2nd_VinylSd,0.00079809036
+Exterior 2nd_BrkFace,0.0007872096
+Mas Vnr Type_BrkCmn,0.0007853151
+MS SubClass_160,0.00078311044
+Land Contour_Low,0.00077828375
+MS SubClass_50,0.0007704211
+Misc Feature_Shed,0.0007668323
+Neighborhood_NoRidge,0.00075379305
+Lot Config_CulDSac,0.00074532774
+MS SubClass_90,0.00073917524
+Exterior 1st_Plywood,0.00072420656
+MS SubClass_120,0.0007033652
+Mas Vnr Type_Stone,0.0006962879
+Alley_Grvl,0.00067635387
+Roof Style_Gambrel,0.0006724984
+Exterior 1st_CemntBd,0.00067021674
+Lot Config_FR2,0.0006439748
+Sale Condition_AdjLand,0.0006428218
+Fence,0.00063737214
+Neighborhood_NWAmes,0.0006011087
+Neighborhood_NridgHt,0.0005865372
+MS SubClass_60,0.0005828213
+Garage Type_Attchd,0.0005714867
+MS SubClass_85,0.0005490056
+Exterior 2nd_CmentBd,0.0005479968
+Condition 1_PosA,0.0005467155
+Exterior 1st_HdBoard,0.0005438741
+Condition 1_PosN,0.000472272
+Exterior 2nd_Stucco,0.00045778512
+Neighborhood_Timber,0.0004502094
+Electrical_Mix,0.00043749277
+BsmtFin Type 2,0.00042725622
+Misc Feature_None,0.00040737726
+Low Qual Fin SF,0.0003808917
+Garage Type_BuiltIn,0.00025204918
+Neighborhood_Gilbert,0.00024942457
+Neighborhood_Veenker,0.00023761512
+MS SubClass_80,0.00011470266
+Electrical_FuseP,3.922233e-05
+Heating_Wall,0.0
+Heating_OthW,0.0
+Lot Config_FR3,0.0
+Heating_Grav,0.0
+HasGarage,0.0
+Mas Vnr Type_CBlock,0.0
+Utilities_NoSewr,0.0
+Heating_GasA,0.0
+Utilities_NoSeWa,0.0
+Foundation_Wood,0.0
+Foundation_Stone,0.0
+Foundation_Slab,0.0
+Neighborhood_Blmngtn,0.0
+Heating_Floor,0.0
+Condition 2_PosA,0.0
+Electrical_FuseF,0.0
+MS Zoning_I (all),0.0
+MS SubClass_75,0.0
+Sale Type_VWD,0.0
+MS Zoning_A (agr),0.0
+MS SubClass_180,0.0
+Sale Type_ConLw,0.0
+Sale Type_ConLI,0.0
+Sale Type_ConLD,0.0
+Sale Type_Con,0.0
+Sale Type_CWD,0.0
+Misc Feature_TenC,0.0
+Neighborhood_BrDale,0.0
+Has2ndFloor,0.0
+Misc Feature_Othr,0.0
+Misc Feature_Gar2,0.0
+Garage Type_None,0.0
+Street_Pave,0.0
+Garage Type_CarPort,0.0
+HasFireplace,0.0
+Garage Type_2Types,0.0
+Utilities_AllPub,0.0
+Neighborhood_Blueste,0.0
+Neighborhood_Greens,0.0
+Exterior 2nd_Wd Shng,0.0
+House Style_2.5Fin,0.0
+Roof Style_Shed,0.0
+Condition 1_RRAn,0.0
+Condition 1_RRNe,0.0
+MS SubClass_45,0.0
+Condition 1_RRNn,0.0
+Condition 2_Artery,0.0
+House Style_SLvl,0.0
+House Style_SFoyer,0.0
+House Style_2Story,0.0
+House Style_2.5Unf,0.0
+Condition 2_Feedr,0.0
+HasPool,0.0
+House Style_1.5Unf,0.0
+Condition 2_Norm,0.0
+Bldg Type_TwnhsE,0.0
+Bldg Type_Twnhs,0.0
+Bldg Type_Duplex,0.0
+Bldg Type_2fmCon,0.0
+3Ssn Porch,0.0
+Condition 2_RRNn,0.0
+Condition 2_RRAn,0.0
+Condition 2_RRAe,0.0
+Condition 1_RRAe,0.0
+Roof Matl_Membran,0.0
+Roof Matl_Metal,0.0
+Roof Matl_Roll,0.0
+Exterior 2nd_Stone,0.0
+Exterior 2nd_PreCast,0.0
+Condition 2_PosN,0.0
+Neighborhood_IDOTRR,0.0
+Exterior 2nd_ImStucc,0.0
+Neighborhood_Landmrk,0.0
+Exterior 2nd_CBlock,0.0
+Neighborhood_MeadowV,0.0
+Exterior 2nd_Brk Cmn,0.0
+Exterior 2nd_AsphShn,0.0
+Neighborhood_NPkVill,0.0
+Exterior 1st_WdShing,0.0
+Exterior 1st_Stucco,0.0
+Exterior 1st_Stone,0.0
+Exterior 1st_PreCast,0.0
+Exterior 1st_ImStucc,0.0
+Exterior 1st_CBlock,0.0
+Exterior 1st_BrkComm,0.0
+Exterior 1st_AsphShn,0.0
+Roof Matl_WdShngl,0.0
+Roof Matl_WdShake,0.0
+MS SubClass_40,0.0

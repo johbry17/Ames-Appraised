@@ -1,0 +1,87 @@
+---
+title: "Overview"
+subtitle: "Quality times area: a regression story"
+author: "Bryan C. Johns"
+date: last-modified
+---
+
+## The Question
+
+A house is an unusually complex commodity. It has a physical size, a location, an age, a condition, dozens of features that buyers value differently, and a sale price determined by negotiation in an imperfect market. So when you try to predict that price from the observable features alone — without knowing what the buyer thought or what else was on the market — how close can you get?
+
+The Ames Housing dataset gives us a good chance to find out. 2,930 residential sales in a single Iowa city over five years, documented with 80+ features. The question isn't whether a machine learning model can predict prices. Of course it can. The more interesting questions are: *which features actually drive the predictions, and what do they tell us about how housing markets work?*
+
+---
+
+## The Dataset
+
+The Ames dataset was compiled by Dean De Cock and published in 2011 as a richer, more contemporary alternative to the aging Boston Housing dataset. It covers residential sales in Ames, Iowa from 2006 through 2010 — the period that includes the peak and early collapse of the housing bubble — which introduces some market-level variation that a purely stable dataset wouldn't capture.
+
+What makes it valuable for regression work isn't just the size. It's the *depth*. Most features you'd want to describe a house are there: basement finish quality rated on a six-point scale, garage finishing status, the specific type of masonry veneer, whether there's a central air system, the year of the most recent remodel. The dataset rewards careful feature engineering and penalizes lazy preprocessing.
+
+After removing two properties explicitly flagged in the original paper as partial sales — both with anomalously large living areas and anomalously low prices — 2,927 observations remain. An 80/20 random split produces 2,341 training observations and 586 for the held-out test set.
+
+---
+
+## What the Data Reveals
+
+The exploratory analysis (documented fully in the [EDA notebook](../notebooks/01_eda.html)) surfaces several findings that directly shape the modeling approach.
+
+**Sale price is right-skewed.** The raw distribution has skewness around +1.7, with a long tail of high-value properties. A log transform brings this to roughly +0.1, making the residuals better-behaved for linear models and reducing the disproportionate influence of multi-million-dollar outliers on error metrics.
+
+**Overall quality dominates — and it's a scale, not a category.** `Overall Qual` is a 1–10 subjective rating of the overall material and finish quality of the house. It correlates at r ≈ 0.80 with sale price — the strongest single predictor. The relationship is monotone and roughly linear on the log scale, which makes it valuable for both linear and tree-based models.
+
+**Area features cluster together.** Above-ground living area, first-floor area, second-floor area, total basement area, and total rooms above ground are all correlated, both with each other and with price. The variance inflation factors for some of these exceed 10 — a standard threshold for problematic multicollinearity. The engineering decision (combine them into a single `TotalSF` feature, and drop the components that become redundant) reduces this family to one clean signal.
+
+**Neighborhoods create price tiers.** `NridgHt`, `NoRidge`, and `StoneBr` have median sale prices more than twice those of `MeadowV` and `BrDale`. This spread isn't fully explained by the physical features of houses in those neighborhoods — the location itself carries independent value that the model can only approximate through the neighborhood label.
+
+**Most missing values aren't missing.** The 19 columns with null values fall into two categories: 14 of them are *structurally* absent — `Pool QC` is null for the 99.5% of houses with no pool, not because the value wasn't recorded. These get a sentinel "None" rather than imputation. The remaining columns (primarily `Lot Frontage`) have genuinely missing measurements and get median imputation within the pipeline.
+
+---
+
+## What the Model Finds
+
+The final model is an XGBoost regressor, selected by cross-validated RMSE across eight candidates and tuned with 40 iterations of `RandomizedSearchCV`.
+
+**The top predictors confirm the EDA story.** `QualArea` — the product of overall quality and above-ground living area — ranks first by feature importance, followed by `Overall Qual` and `TotalSF` individually. The interaction captures something neither component alone does: a 3,000 sq ft house rated 9 is more than 1.5 times as valuable as a 2,000 sq ft house rated 6, because quality and size compound in a housing market. Garage capacity, kitchen quality, and basement quality round out the top predictors.
+
+**Location remains stubbornly important.** After controlling for every physical attribute, `MS Zoning` and several specific neighborhoods still appear in the top features. The model learns neighborhood-level price adjustments directly from the data, which is part of why it performs well — but also a reminder that location value isn't fully reducible to physical characteristics.
+
+**The linear and nonlinear models are closer than expected.** XGBoost and Elastic Net finish essentially tied in cross-validation (CV RMSE 0.117 vs 0.118 on the log scale). This suggests the underlying price-feature relationships have substantial linear structure. The gradient boosting adds value mainly through handling interaction terms and nonlinearities that the linear model can't express — but those contributions are modest relative to the dominant linear signal.
+
+**Unregularized OLS is unusable here.** Ordinary least-squares cross-validates at a RMSE of 625 million on the log scale — a numerical overflow caused by the near-singular design matrix after one-hot encoding ~24 categorical features with many correlated predictors. This isn't just a poor result. It's a demonstration of exactly why Ridge regression exists: adding a small diagonal term to the normal equations costs essentially nothing in performance on well-conditioned problems, and prevents catastrophic failure on ill-conditioned ones.
+
+---
+
+## The Results
+
+The tuned XGBoost model achieves the following on the held-out test set (586 observations, never seen during training or tuning):
+
+| Metric | Test set |
+|---|---|
+| R² | 0.953 |
+| RMSE (log scale) | 0.097 |
+| RMSE (dollar scale) | $19,514 |
+| MAE (dollar scale) | $12,306 |
+
+The dollar-scale interpretation: for a typical house near the dataset median (~\$163,000), the model is off by about \$12,000 on average. The larger RMSE (\$19,514) reflects the model's higher errors on atypical properties — unusual combinations of features that sit outside the dense training distribution.
+
+Residual analysis confirms no systematic bias across the price range. The residuals vs. fitted plot shows a roughly horizontal band centered at zero with uniform spread, with slightly larger errors at the high end of the price distribution — consistent with less data in that region rather than a modeling failure.
+
+---
+
+## Limitations Worth Noting
+
+**Geographic scope is narrow.** All observations are from Ames, Iowa, 2006–2010. The model learns the specific price structure of one mid-size Midwest university town during a particular five-year window. Its predictions would not generalize to other cities, later time periods, or different market conditions without retraining.
+
+**Sale conditions are mixed.** The dataset includes abnormal sales, partial sales, and other non-arm's-length transactions in `Sale Condition`. The two most egregious outliers were removed, but others remain and may add noise to the training signal.
+
+**Quality ratings are subjective.** `Overall Qual` is the strongest predictor in the dataset, but it's a human judgment call, not an objective measurement. If a model based on this dataset were applied to new data, the quality rating would need to be assigned consistently to produce reliable predictions.
+
+**The features don't capture everything.** Interest rates, local employment conditions, school quality, proximity to amenities — none of these are in the dataset. The model explains 95% of price variance, which is impressive for a dataset of this kind, but the remaining 5% is real and partially explained by factors we can't observe here.
+
+---
+
+::: {.callout-note appearance="minimal"}
+Continue to [Analysis](analysis.qmd) for key visualizations and results, or go directly to the [EDA notebook](../notebooks/01_eda.html) and [Modeling notebook](../notebooks/02_modeling.html) for the full technical walkthrough.
+:::

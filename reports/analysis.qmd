@@ -1,0 +1,171 @@
+---
+title: "Analysis"
+subtitle: "What the data shows and what the model finds"
+author: "Bryan C. Johns"
+date: last-modified
+---
+
+## Target Variable
+
+Sale prices in Ames range from \$12,789 to \$745,000, but the distribution is not symmetric. The raw histogram shows a pronounced right skew — the mean exceeds the median, and a long tail of high-value properties pulls the distribution away from normal. A log transform (`log1p(SalePrice)`) reduces the skewness from approximately +1.7 to +0.1, as confirmed by Q-Q plots before and after transformation.
+
+This matters for modeling: linear models assume normally distributed residuals, and training on the raw scale would give disproportionate weight to high-priced outliers. All models are trained on the log-transformed target and evaluated in dollar terms after back-transforming with `expm1()`.
+
+---
+
+## What Predicts Price
+
+### The strongest numerical predictors
+
+The top Pearson correlations with sale price (computed on the raw, untransformed scale) are:
+
+| Feature | r | Interpretation |
+|---|---|---|
+| `Overall Qual` | 0.80 | Overall material and finish quality (1–10 scale) |
+| `Gr Liv Area` | 0.71 | Above-ground living area in sq ft |
+| `Garage Cars` | 0.65 | Garage capacity (number of cars) |
+| `Garage Area` | 0.64 | Garage area in sq ft |
+| `Total Bsmt SF` | 0.63 | Total basement area in sq ft |
+| `1st Flr SF` | 0.61 | First-floor area in sq ft |
+| `Year Built` | 0.56 | Year of construction |
+
+The area features cluster together because they measure the same underlying thing from different angles. `Gr Liv Area`, `1st Flr SF`, and `Total Bsmt SF` are all strongly correlated with each other (r ≈ 0.60–0.80), which introduces multicollinearity. The engineering solution: aggregate them into `TotalSF` and drop the redundant constituents.
+
+### Neighborhoods create distinct price tiers
+
+The box plots of sale price by neighborhood reveal dramatic stratification. `NridgHt`, `NoRidge`, and `StoneBr` have median prices near or above \$300,000; `MeadowV` and `BrDale` cluster below \$100,000. This isn't fully explained by the physical features of the houses — the location itself contributes independent value that the model captures through the neighborhood encoding.
+
+### Quality ratings are ordinal, not categorical
+
+`Exter Qual`, `Kitchen Qual`, and `Bsmt Qual` follow a clear monotone ordering (Excellent > Good > Typical > Fair > Poor), confirmed by the box plots. These are encoded as integers (5–1) rather than one-hot, preserving the ordering in a single column and reducing dimensionality.
+
+---
+
+## Engineered Features
+
+Four interaction and aggregation features outperform their components in correlation with sale price:
+
+| Feature | Correlation | Best component |
+|---|---|---|
+| `TotalSF` = 1st Flr + 2nd Flr + Bsmt SF | 0.78 | `Gr Liv Area` = 0.71 |
+| `QualArea` = Overall Qual × Gr Liv Area | 0.83 | `Overall Qual` = 0.80 |
+| `TotalBath` = Full + Half + Bsmt baths | 0.63 | `Full Bath` = 0.56 |
+| `HouseAge` = 2010 − Year Built | −0.56 | `Year Built` = 0.56 |
+
+`QualArea` is the most useful: quality and size interact multiplicatively, so their product captures variance that neither captures alone. A large low-quality home is not worth as much as a smaller high-quality home of the same `Gr Liv Area + Overall Qual` total.
+
+---
+
+## Cross-Validation Results
+
+Eight models were evaluated under identical 5-fold cross-validation conditions on the log-transformed target. The only fair comparison uses the same folds and the same preprocessing pipeline.
+
+![Cross-validation RMSE by model (lower is better)](../results/cv_comparison.png){fig-alt="Box plot comparing 5-fold CV RMSE across eight regression models. XGBoost and Elastic Net finish essentially tied at the top."}
+
+| Rank | Model | CV RMSE (log) | CV R² |
+|---|---|---|---|
+| 1 | **XGBoost** | **0.1168** | **0.916** |
+| 2 | Elastic Net | 0.1177 | 0.915 |
+| 3 | Lasso | 0.1196 | 0.912 |
+| 4 | Ridge | 0.1204 | 0.911 |
+| 5 | HistGradientBoosting | 0.1255 | 0.903 |
+| 6 | Extra Trees | 0.1295 | 0.897 |
+| 7 | Random Forest | 0.1321 | 0.892 |
+| 8 | Linear Regression | ∞ (overflow) | −∞ |
+
+The near-tie at the top — XGBoost and Elastic Net separated by 0.001 log-RMSE — is worth pausing on. It says the price-feature relationships here are substantially linear. XGBoost's gradient-boosted trees add value through interaction terms and nonlinearities, but those contributions are modest relative to the dominant linear signal from quality and area predictors. On a more nonlinear problem, the gap would be larger.
+
+The Linear Regression result is not a code error. It is a consequence of fitting OLS to a near-singular design matrix: after one-hot encoding 24+ categorical features alongside many correlated area predictors, the normal equations become numerically unstable. Coefficient estimates overflow. Ridge prevents this by adding α·I to the normal equations, which costs nothing on well-conditioned problems and prevents catastrophe on ill-conditioned ones.
+
+---
+
+## Hyperparameter Tuning
+
+RandomizedSearchCV sampled 40 parameter combinations for XGBoost using 5-fold CV on the training set. The best configuration:
+
+| Parameter | Value |
+|---|---|
+| `n_estimators` | 700 |
+| `learning_rate` | 0.045 |
+| `max_depth` | 3 |
+| `subsample` | 0.67 |
+| `colsample_bytree` | 0.78 |
+| `reg_alpha` | 0.17 |
+| `reg_lambda` | 1.28 |
+
+The best CV RMSE after tuning: **0.1166** (vs. 0.1168 with default parameters). The improvement is small — about 0.2% — which is typical. The default hyperparameters were already reasonable; tuning found marginal improvements rather than a step change.
+
+![RandomizedSearchCV trial scores across 40 parameter combinations](../results/tuning_search.png){fig-alt="Scatter plot of 40 hyperparameter tuning trials sorted by mean CV RMSE, showing the distribution of scores and the best configuration."}
+
+---
+
+## Test Set Performance
+
+The tuned model is evaluated once on the held-out test set (586 observations, never used during training or tuning):
+
+| Metric | Value |
+|---|---|
+| **R²** | **0.953** |
+| RMSE (log scale) | 0.097 |
+| **RMSE (dollar scale)** | **\$19,514** |
+| **MAE (dollar scale)** | **\$12,306** |
+
+For a house near the dataset median (~\$163,000), the model is off by about \$12,000 on average. The RMSE is higher because it squares errors before averaging, giving more weight to the larger misses on atypical properties.
+
+### Prediction scatter
+
+![Predicted vs. actual sale prices on the test set, colored by absolute error](../results/prediction_scatter.png){fig-alt="Scatter plot of predicted vs actual sale prices. Points cluster tightly along the identity line, with larger deviations visible for high-value properties."}
+
+Points cluster tightly along the perfect-prediction diagonal. The color gradient — lighter for small errors, darker for larger ones — shows that the model's bigger misses are concentrated in the upper price range, where there are fewer training examples and more idiosyncratic property characteristics.
+
+### Residual analysis
+
+![Residual diagnostics: residuals vs fitted (left) and residual distribution (right)](../results/residuals.png){fig-alt="Two-panel residual plot. Left panel shows residuals vs fitted values with no systematic trend. Right panel shows a roughly symmetric residual distribution centered near zero."}
+
+The residuals-vs-fitted plot shows a roughly horizontal band of uniform scatter centered at zero — no systematic bias across price ranges, no obvious nonlinear pattern. The residual distribution is approximately symmetric. The model performs consistently across the price range; the larger errors at the high end reflect data sparsity, not systematic under- or over-prediction.
+
+---
+
+## Feature Importance
+
+![Top 25 features by mean impurity decrease (XGBoost)](../results/feature_importance.png){fig-alt="Horizontal bar chart of feature importances. QualArea, Overall Qual, and TotalSF dominate, followed by Garage Cars and Kitchen Qual."}
+
+The top five features:
+
+1. **`QualArea`** — quality × area interaction. The engineered product of `Overall Qual` and `Gr Liv Area`. Outranks either component individually, confirming that quality and size compound rather than add.
+2. **`Overall Qual`** — the 1–10 subjective quality rating. Dominant signal throughout the dataset.
+3. **`TotalSF`** — combined floor area across all levels. The aggregated area signal after consolidating correlated components.
+4. **`Garage Cars`** — garage capacity. Captures both practical utility and signals about the type of property.
+5. **`Kitchen Qual`** — kitchen quality rating. One of several room-specific quality signals that complement the overall rating.
+
+---
+
+## SHAP Analysis
+
+SHAP (SHapley Additive exPlanations) assigns each feature a contribution to each individual prediction, grounded in cooperative game theory. Unlike mean impurity importance, SHAP values are consistent across model types and reflect actual prediction behavior per observation.
+
+### Global feature importance (beeswarm)
+
+![SHAP beeswarm summary plot: global feature importance with direction and magnitude](../results/shap_summary.png){fig-alt="SHAP beeswarm plot showing global feature importance. Each dot is one training observation. QualArea, Overall Qual, and TotalSF dominate, with positive SHAP values for high feature values as expected."}
+
+The beeswarm layout confirms the direction of each feature's effect. For `QualArea`, `Overall Qual`, and `TotalSF`, high feature values (red dots) shift to the right — positive SHAP contributions, increasing predicted price. For `MS Zoning_RM` (residential medium density), presence of this zoning class tends to lower predictions relative to `MS Zoning_RL` (residential low density).
+
+### SHAP dependence: quality × area
+
+![SHAP dependence plot for QualArea, colored by Overall Qual](../results/shap_dependence.png){fig-alt="SHAP dependence plot for QualArea. SHAP values increase monotonically with QualArea, with higher Overall Qual values (darker dots) generating larger SHAP contributions at any given QualArea value."}
+
+The dependence plot for `QualArea` (colored by `Overall Qual`) shows the interaction structure the model has learned. At any given `QualArea` value, higher `Overall Qual` generates larger positive SHAP contributions. This confirms the model is capturing the multiplicative premium — large, high-quality homes are more than the sum of their parts.
+
+---
+
+### Learning curve
+
+![Learning curve: training vs. validation RMSE over increasing training set sizes](../results/learning_curve.png){fig-alt="Learning curve showing training RMSE (lower) and validation RMSE (upper) converging as training set size increases. The gap is small, suggesting the model is not severely overfitting."}
+
+The training and validation curves converge as training set size increases, with a small gap at full data. This indicates a well-balanced model: not severely overfitting (the gap would be large and stable) and not underfitting (the plateau would be high). Adding more data would likely produce marginal improvements; the current dataset size is a reasonable fit for model complexity.
+
+---
+
+::: {.callout-note appearance="minimal"}
+See [Methods](methods.qmd) for the technical decisions behind this analysis, or go to the [Modeling notebook](../notebooks/02_modeling.html) for the full implementation.
+:::

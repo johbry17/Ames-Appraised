@@ -1,0 +1,180 @@
+---
+title: "Methods"
+subtitle: "How the analysis was built and why"
+author: "Bryan C. Johns"
+date: last-modified
+---
+
+## Overview
+
+The project follows a standard supervised regression workflow: explore → preprocess → feature-engineer → split → pipeline → cross-validate → tune → evaluate → interpret. Each step is documented with the reasoning behind it, not just the mechanics. What follows is a summary; the [Modeling notebook](../notebooks/02_modeling.html) has the full implementation.
+
+```
+Raw data (2,930 rows × 82 cols)
+  ↓  Remove 2 partial-sale outliers
+  ↓  Fill structural NaN → "None" / 0
+  ↓  Ordinal-encode quality/condition ratings
+  ↓  Cast MS SubClass to string
+  ↓  Engineer 10 derived features
+  ↓  80/20 train-test split
+  ↓  log1p(SalePrice) target transform
+  ↓  Pipeline: median impute → OHE → scale (linear only)
+  ↓  5-fold CV across 8 candidate models
+  ↓  RandomizedSearchCV (40 trials) on best model
+  ↓  Single test-set evaluation
+  ↓  Residuals · Predicted vs Actual · Feature Importance · SHAP
+  ↓  Pipeline saved to models/
+```
+
+---
+
+## Data Preparation
+
+### Outlier removal
+
+Two properties are flagged for removal before training: both have above-ground living area above 4,000 sq ft but sale prices below \$300,000. Dean De Cock's original paper identifies these as partial sales — transactions that don't reflect market value. Keeping them would distort the living-area–price relationship and inflate errors for large, high-quality homes. After removal: 2,927 observations remain.
+
+### Structural NaN treatment
+
+The Ames dataset contains two fundamentally different kinds of missing values, and conflating them is one of the most common preprocessing mistakes on this dataset.
+
+**Structural missingness** (14 columns) encodes the absence of a feature, not a recording failure. `Pool QC` is null for 99.5% of houses because those houses have no pool — the correct imputation is the string `"None"`, not the modal quality rating. Imputing with mode would falsely claim that houses without pools have average pool quality, introducing spurious signal into the model.
+
+Columns treated this way: `Pool QC`, `Misc Feature`, `Alley`, `Fence`, `Fireplace Qu`, and all garage and basement attributes.
+
+**Random missingness** (5 columns) reflects genuine recording gaps. `Lot Frontage` is missing for ~17% of observations, with no structural reason — these are handled by the pipeline's median imputer.
+
+### Ordinal encoding
+
+20 quality and condition columns (`Exter Qual`, `Kitchen Qual`, `Bsmt Qual`, etc.) follow a clear monotone ordering (Excellent > Good > Typical > Fair > Poor), confirmed by EDA box plots. These are mapped to integers (5–1) rather than one-hot encoded, which:
+
+1. Preserves the ranking information the original scale carries
+2. Keeps each ordinal column as a single integer rather than 4–5 binary dummies
+3. Reduces the total feature count after encoding by ~60–80 columns
+
+`MS SubClass` is cast to string before the pipeline, since its integer values represent housing type codes (20, 30, 40...), not a continuous scale — letting the OHE handle them prevents the model from treating a "type 160" house as 8× more something than "type 20."
+
+---
+
+## Feature Engineering
+
+Five aggregation features and five binary presence flags are added after the structural NaN fill and ordinal encoding, before the pipeline:
+
+| Feature | Construction | Motivation |
+|---|---|---|
+| `TotalSF` | 1st Flr + 2nd Flr + Total Bsmt SF | Aggregates the correlated area family; correlation with price (r = 0.78) exceeds any component |
+| `HouseAge` | 2010 − Year Built | Age premium; EDA confirms non-linear relationship |
+| `RemodelAge` | 2010 − Year Remod/Add | Captures renovation recency separately from construction age |
+| `TotalBath` | Full + 0.5·Half + Bsmt Full + 0.5·Bsmt Half | Aggregates four bathroom count columns |
+| `QualArea` | Overall Qual × Gr Liv Area | Interaction term; correlation with price (r = 0.83) exceeds both components |
+| `HasPool` | 1 if Pool Area > 0 | Sparse presence indicator |
+| `HasGarage` | 1 if Garage Area > 0 | Presence flag |
+| `HasFireplace` | 1 if Fireplaces > 0 | Presence flag |
+| `Has2ndFloor` | 1 if 2nd Flr SF > 0 | Presence flag |
+
+**What's not engineered:** The remaining 71 raw features are passed through the sklearn pipeline with standard imputation and encoding. Not every feature needs special treatment; the goal is to capture the most important structural patterns, not to exhaustively engineer every column.
+
+---
+
+## The sklearn Pipeline
+
+All statistical transformations that have learnable parameters (imputer medians, encoder category lists, scaler means and variances) are fit exclusively on training data through a `sklearn.pipeline.Pipeline`. Nothing is estimated from test data. This is not optional — it's what prevents leakage.
+
+The pipeline has two steps:
+
+**Preprocessor** (`ColumnTransformer`): routes columns to sub-pipelines by dtype
+  - Numerical: `SimpleImputer(strategy="median")` → optional `StandardScaler`
+  - Categorical: `SimpleImputer(strategy="most_frequent")` → `OneHotEncoder(handle_unknown="ignore")`
+
+**Estimator**: any sklearn-compatible regressor
+
+Scaling is applied to numerical features only for linear models (Ridge, Lasso, Elastic Net, Linear Regression), where feature magnitude affects coefficient estimates. Tree-based models are scale-invariant and skip the scaler.
+
+`OneHotEncoder(handle_unknown="ignore")` silently zeros out categories seen only at inference time — which matters for a dataset where some neighborhood or sale-condition categories might not appear in every fold.
+
+---
+
+## Train/Test Split
+
+The dataset is split 80/20 by random stratified sampling (`random_state=42`). The 20% held-out test set (586 observations) is **locked** throughout development. It is used exactly once: for the final evaluation after tuning is complete.
+
+All cross-validation, model selection, and hyperparameter tuning happens within the 2,341-observation training set.
+
+The target `SalePrice` is log-transformed (`np.log1p`) before training. All CV scores and tuning comparisons are on the log scale. Dollar-scale metrics are reported by back-transforming predictions with `np.expm1`.
+
+---
+
+## Model Selection
+
+Eight candidate models are evaluated under identical 5-fold cross-validation:
+
+| Model | Category | Why included |
+|---|---|---|
+| Linear Regression | Linear | Ill-conditioned reference — demonstrates OLS instability |
+| Ridge | Regularized linear | L2 regularization stabilizes OLS; direct fix for multicollinearity |
+| Lasso | Regularized linear | L1 regularization performs implicit feature selection |
+| Elastic Net | Regularized linear | L1+L2 combination; groups correlated features more fairly than pure Lasso |
+| Random Forest | Ensemble (bagging) | Captures nonlinear interactions; robust to outliers |
+| Extra Trees | Ensemble (random) | Random splits reduce variance further; faster than RF |
+| HistGradientBoosting | Ensemble (boosting) | sklearn's native GBM; handles NaN natively; competitive benchmark |
+| XGBoost | Ensemble (boosting) | Industry-standard GBM; best-in-class on tabular regression |
+
+All eight use the same preprocessing pipeline and the same five folds. This is the only basis for fair comparison.
+
+**Selection criterion:** Lowest mean CV RMSE on the log scale. R² and fold-to-fold stability are checked for confirmation.
+
+---
+
+## Hyperparameter Tuning
+
+`RandomizedSearchCV` with 40 trials samples the XGBoost hyperparameter space rather than exhaustively searching it. This finds near-optimal configurations in a fraction of the time a grid search would require, particularly over continuous distributions like learning rate.
+
+The search is performed on the **full pipeline** (preprocessor + XGBoost). Hyperparameter names are prefixed with `model__` to reference the estimator step. All 40 trials use the same 5-fold CV on the training set.
+
+After tuning, `refit=True` refits the best pipeline on the full training set. This refitted pipeline is what gets evaluated on the test set.
+
+**Why not nested CV?** Full nested cross-validation (outer loop for evaluation, inner loop for tuning) would give an unbiased estimate of the tuned model's generalization error. With 40-trial inner search and 5-fold outer CV, that's 200 full pipeline fits — feasible but time-consuming on this dataset. The alternative used here — a single held-out test set, never touched until after tuning is complete — achieves the same goal with less computation, provided the test set is not used to make modeling decisions. It was not.
+
+---
+
+## Evaluation Metrics
+
+Three complementary metrics are reported, all on the final test set:
+
+**RMSE** (Root Mean Squared Error): Squares residuals before averaging, penalizing large errors more heavily. On the log scale, RMSE ≈ average percentage error (since log differences approximate percentage differences). On the dollar scale, RMSE tells you the typical size of the model's larger misses.
+
+**MAE** (Mean Absolute Error): Averages absolute residuals without squaring. More interpretable in dollar terms ("the model is typically off by \$X") and more robust to individual large errors. MAE ≤ RMSE always; a large gap indicates heavy-tailed errors.
+
+**R²** (Coefficient of Determination): Proportion of price variance explained by the model. R² = 1 means perfect predictions; R² = 0 means the model does no better than always predicting the mean. The 0.953 achieved here means the model explains 95.3% of price variance on the test set.
+
+---
+
+## Reproducibility
+
+Random seeds are set for Python (`random.seed`), NumPy (`np.random.seed`), and all stochastic models (`random_state=42`). The train/test split uses `random_state=42`. The fitted pipeline is serialized with `joblib` to `models/xgboost_tuned.joblib`.
+
+To reproduce from scratch:
+
+```bash
+# In the project root, with the dev conda environment active:
+jupyter nbconvert --to notebook --execute notebooks/01_eda.ipynb --inplace
+jupyter nbconvert --to notebook --execute notebooks/02_modeling.ipynb --inplace
+```
+
+Both notebooks were developed and validated with Python 3.11, scikit-learn 1.3, XGBoost 3.0, and SHAP 0.47.
+
+---
+
+## Limitations
+
+**Single geographic market.** All data is from Ames, Iowa. The model's learned price structure reflects one mid-size university town; it would not generalize without retraining.
+
+**Static time window.** The 2006–2010 period captures the housing bubble's peak and early decline. Time-based validation (training on early years, testing on later ones) would better simulate deployment conditions. The current random split may allow some temporal leakage.
+
+**Subjective quality ratings.** `Overall Qual` is the strongest predictor but is a human judgment. If this dataset were used to train a production valuation system, consistent rating criteria would be essential.
+
+**No external data.** Interest rates, school district quality, walkability scores, and proximity to amenities all affect prices in real housing markets. None are available here.
+
+::: {.callout-note appearance="minimal"}
+See the [Data](data.qmd) page for feature documentation, or the [Modeling notebook](../notebooks/02_modeling.html) for the full implementation details.
+:::
