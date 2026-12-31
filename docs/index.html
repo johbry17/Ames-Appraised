@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Bryan C. Johns">
-<meta name="dcterms.date" content="2026-12-30">
+<meta name="dcterms.date" content="2027-01-01">
 
 <title>Ames Appraised</title>
 <style>
@@ -79,8 +79,12 @@ ul.task-list li input[type="checkbox"] {
 
 
 <meta property="og:title" content="Ames Appraised">
-<meta property="og:description" content="What determines a house’s sale price — and how well can we predict it?">
+<meta property="og:description" content="Quality times area: a regression story">
+<meta property="og:image" content="https://johbry17.github.io/Ames-Appraised/results/cv_comparison.png">
 <meta property="og:site_name" content="Ames Appraised">
+<meta property="og:image:alt" content="Box plot comparing 5-fold CV RMSE across eight regression models. XGBoost and Elastic Net finish essentially tied at the top.">
+<meta property="og:image:height" content="628">
+<meta property="og:image:width" content="1536">
 </head>
 
 <body class="nav-fixed quarto-light">
@@ -102,23 +106,7 @@ ul.task-list li input[type="checkbox"] {
             <ul class="navbar-nav navbar-nav-scroll me-auto">
   <li class="nav-item">
     <a class="nav-link active" href="./index.html" aria-current="page"> 
-<span class="menu-text">Home</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./reports/overview.html"> 
-<span class="menu-text">Overview</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./reports/analysis.html"> 
-<span class="menu-text">Analysis</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./reports/methods.html"> 
-<span class="menu-text">Methods</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./reports/data.html"> 
-<span class="menu-text">Data</span></a>
+<span class="menu-text">Ames Appraised</span></a>
   </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
@@ -151,9 +139,19 @@ ul.task-list li input[type="checkbox"] {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#key-findings" id="toc-key-findings" class="nav-link active" data-scroll-target="#key-findings">Key Findings</a></li>
-  <li><a href="#explore-the-work" id="toc-explore-the-work" class="nav-link" data-scroll-target="#explore-the-work">Explore the Work</a></li>
-  <li><a href="#project-at-a-glance" id="toc-project-at-a-glance" class="nav-link" data-scroll-target="#project-at-a-glance">Project at a Glance</a></li>
+  <li><a href="#the-dataset" id="toc-the-dataset" class="nav-link active" data-scroll-target="#the-dataset">The Dataset</a></li>
+  <li><a href="#what-exploratory-analysis-reveals" id="toc-what-exploratory-analysis-reveals" class="nav-link" data-scroll-target="#what-exploratory-analysis-reveals">What Exploratory Analysis Reveals</a></li>
+  <li><a href="#engineering-the-predictors" id="toc-engineering-the-predictors" class="nav-link" data-scroll-target="#engineering-the-predictors">Engineering the Predictors</a></li>
+  <li><a href="#eight-models-one-winner" id="toc-eight-models-one-winner" class="nav-link" data-scroll-target="#eight-models-one-winner">Eight Models, One Winner</a></li>
+  <li><a href="#test-performance" id="toc-test-performance" class="nav-link" data-scroll-target="#test-performance">Test Performance</a></li>
+  <li><a href="#what-the-model-has-learned" id="toc-what-the-model-has-learned" class="nav-link" data-scroll-target="#what-the-model-has-learned">What the Model Has Learned</a>
+  <ul class="collapse">
+  <li><a href="#global-feature-importance" id="toc-global-feature-importance" class="nav-link" data-scroll-target="#global-feature-importance">Global feature importance</a></li>
+  <li><a href="#the-quality-area-interaction" id="toc-the-quality-area-interaction" class="nav-link" data-scroll-target="#the-quality-area-interaction">The quality-area interaction</a></li>
+  <li><a href="#a-single-prediction-decomposed" id="toc-a-single-prediction-decomposed" class="nav-link" data-scroll-target="#a-single-prediction-decomposed">A single prediction decomposed</a></li>
+  </ul></li>
+  <li><a href="#limitations" id="toc-limitations" class="nav-link" data-scroll-target="#limitations">Limitations</a></li>
+  <li><a href="#explore-the-technical-work" id="toc-explore-the-technical-work" class="nav-link" data-scroll-target="#explore-the-technical-work">Explore the Technical Work</a></li>
   </ul>
 </nav>
     </div>
@@ -163,7 +161,7 @@ ul.task-list li input[type="checkbox"] {
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">Ames Appraised</h1>
-<p class="subtitle lead">What determines a house’s sale price — and how well can we predict it?</p>
+<p class="subtitle lead">Quality times area: a regression story</p>
 </div>
 
 
@@ -180,7 +178,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 30, 2026</p>
+      <p class="date">January 1, 2027</p>
     </div>
   </div>
   
@@ -192,93 +190,291 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>The Ames Housing dataset is one of the richest publicly available records of residential property transactions: 2,930 sales in a single mid-size Iowa city, documented with 80+ features covering everything from basement square footage to kitchen quality to neighborhood. It’s become a standard benchmark for regression work precisely because it’s complex enough to exercise real preprocessing and engineering decisions, while small enough to understand completely.</p>
-<p>This project works through the full supervised regression workflow — from exploratory analysis through feature engineering, model comparison, hyperparameter tuning, and SHAP interpretation — and documents the reasoning behind every significant decision along the way.</p>
-<hr>
-<section id="key-findings" class="level2">
-<h2 class="anchored" data-anchor-id="key-findings">Key Findings</h2>
+<p><span class="badge rounded-pill" style="background-color: #fef3c7; color: #92400e; border: 1px solid #f59e0b;">In Review</span></p>
 <div class="callout callout-style-simple callout-note no-icon">
 <div class="callout-body d-flex">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
 <div class="callout-body-container">
-<p><strong>Best model:</strong> XGBoost (tuned) — Test R² = <strong>0.953</strong>, Test RMSE = <strong>$19,514</strong>, Test MAE = <strong>$12,306</strong></p>
+<p><strong>Editor’s Note — Under Revision:</strong> This analysis is nearing completion and undergoing final copy and visual checks. Data and takeaways are subject to minor updates.</p>
 </div>
 </div>
 </div>
-<p><strong>The top predictor is an interaction term.</strong> The engineered feature <code>QualArea</code> — overall quality rating multiplied by above-ground living area — ranks first by feature importance, outperforming either component alone. Quality and size together determine value in a way that isn’t simply additive: a 2,000 sq ft house rated 8 out of 10 for quality is worth considerably more than twice a 1,000 sq ft house rated 4. The interaction captures this compounding effect.</p>
-<p><strong>Regularization matters more than model complexity here.</strong> The near-tie between XGBoost (CV RMSE 0.117) and Elastic Net (CV RMSE 0.118) suggests the problem has substantial linear structure. Meanwhile, unregularized ordinary least-squares fails catastrophically — CV RMSE in the hundreds of millions — demonstrating concretely why Ridge and Lasso exist.</p>
-<p><strong>Neighborhood encodes what features can’t.</strong> After quality and area predictors, <code>MS Zoning</code> and <code>Neighborhood</code> indicators appear prominently in feature importance and SHAP analysis, capturing location premiums that no physical measurement fully explains.</p>
+<p>A house is an unusually complex commodity. It has a physical size, a location, an age, a condition, dozens of features that buyers value differently, and a sale price determined by negotiation in an imperfect market. So when you try to predict that price from the observable features alone — without knowing what the buyer thought or what else was on the market — how close can you get?</p>
+<p>The Ames Housing dataset gives us a good chance to find out: 2,930 residential sales in a single Iowa city over five years, documented with 80+ features ranging from basement finish quality to masonry veneer type to kitchen rating. The question isn’t whether a machine learning model can predict prices. Of course it can. The more interesting questions are: <em>which features actually drive the predictions, and what does that tell us about how housing markets work?</em></p>
+<div class="callout callout-style-simple callout-note no-icon">
+<div class="callout-body d-flex">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-body-container">
+<p><strong>Best model:</strong> XGBoost (tuned) — Test R² = <strong>0.953</strong>, Test RMSE = <strong>$19,514</strong>, Test MAE = <strong>$12,306</strong><br>
+<strong>Top predictor:</strong> <code>QualArea</code> — the quality × living area interaction<br>
+<strong>Supporting notebooks:</strong> <a href="notebooks/01_eda.html">EDA →</a> · <a href="notebooks/02_modeling.html">Modeling →</a></p>
+</div>
+</div>
+</div>
+<hr>
+<section id="the-dataset" class="level2">
+<h2 class="anchored" data-anchor-id="the-dataset">The Dataset</h2>
+<p>The Ames Housing Dataset was compiled by Dean De Cock and published in 2011 as a richer, more contemporary alternative to the aging Boston Housing dataset. It documents residential sales in Ames, Iowa from January 2006 through July 2010 — a period that includes both the peak of the housing bubble and its early decline, introducing market-level variation that a purely stable dataset wouldn’t capture.</p>
+<p>What makes it valuable for regression work isn’t just the volume. It’s the depth: basement finish quality rated on a six-point scale, garage finishing status, the specific type of masonry veneer, whether central air conditioning is installed, the year of the most recent remodel. The dataset rewards careful feature engineering and penalizes lazy preprocessing.</p>
+<p>After removing two properties explicitly flagged in the original paper as partial sales — both with anomalously large living areas and anomalously low prices — 2,927 observations remain. An 80/20 random split produces 2,341 training observations and 586 for the held-out test set, which is not touched until final evaluation.</p>
 <hr>
 </section>
-<section id="explore-the-work" class="level2">
-<h2 class="anchored" data-anchor-id="explore-the-work">Explore the Work</h2>
+<section id="what-exploratory-analysis-reveals" class="level2">
+<h2 class="anchored" data-anchor-id="what-exploratory-analysis-reveals">What Exploratory Analysis Reveals</h2>
+<p>The exploratory analysis (documented in full in the <a href="notebooks/01_eda.html">EDA notebook</a>) surfaces several findings that directly shape the modeling approach.</p>
+<p><strong>Sale price is right-skewed.</strong> The raw distribution has skewness around +1.7, with a long tail of high-value properties. A log transform reduces this to roughly +0.1, making residuals better-behaved for linear models and reducing the disproportionate influence of extreme values on error metrics. All models train on the log-transformed target.</p>
+<p><strong>Overall quality dominates — and it’s a scale, not a category.</strong> <code>Overall Qual</code> is a 1–10 subjective rating of material and finish quality. It correlates at r ≈ 0.80 with sale price — the strongest single predictor in the raw dataset. The relationship is monotone and roughly linear on the log scale, which makes it valuable for both linear and tree-based models.</p>
+<p><strong>Area features cluster together.</strong> Above-ground living area, first-floor area, second-floor area, total basement area, and total rooms above ground are all correlated with each other and with price. Some variance inflation factors exceed 10 — a standard threshold for problematic multicollinearity. The engineering decision: combine them into a single <code>TotalSF</code> feature and drop the redundant components.</p>
+<p><strong>Neighborhoods create price tiers.</strong> <code>NridgHt</code>, <code>NoRidge</code>, and <code>StoneBr</code> have median prices near or above $300,000; <code>MeadowV</code> and <code>BrDale</code> cluster below $100,000. This spread isn’t fully explained by the physical features of the houses in those neighborhoods — location itself carries independent value.</p>
+<p><strong>Most missing values aren’t missing.</strong> The 19 columns with null values fall into two categories. Fourteen are <em>structurally</em> absent: <code>Pool QC</code> is null for 99.5% of houses because those houses have no pool, not because the value wasn’t recorded. These get a sentinel “None” rather than imputation. The remaining columns (primarily <code>Lot Frontage</code>) have genuinely missing measurements, handled by median imputation in the pipeline.</p>
+<hr>
+</section>
+<section id="engineering-the-predictors" class="level2">
+<h2 class="anchored" data-anchor-id="engineering-the-predictors">Engineering the Predictors</h2>
+<p>Five aggregation features and several binary presence flags are added before the pipeline. The most important is an interaction term.</p>
+<p><strong><code>QualArea</code> = Overall Qual × Gr Liv Area</strong> achieves a correlation of r = 0.83 with sale price — higher than either component alone (<code>Overall Qual</code> = 0.80, <code>Gr Liv Area</code> = 0.71). The interaction captures something neither captures alone: a 3,000 sq ft house rated 9 for quality commands a larger premium than a 2,000 sq ft house rated 6, by more than the components would suggest independently. Quality and size compound in a housing market.</p>
 <table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Feature</th>
+<th>Construction</th>
+<th>Why</th>
+</tr>
+</thead>
 <tbody>
 <tr class="odd">
-<td><a href="./reports/overview.html"><strong>Overview</strong></a></td>
-<td>The analytical story: what the data reveals and what the model finds</td>
+<td><code>TotalSF</code></td>
+<td>1st Flr + 2nd Flr + Total Bsmt SF</td>
+<td>Consolidates correlated area family (r = 0.78 with price)</td>
 </tr>
 <tr class="even">
-<td><a href="./reports/analysis.html"><strong>Analysis</strong></a></td>
-<td>Key EDA findings and modeling results with visualizations</td>
+<td><code>QualArea</code></td>
+<td>Overall Qual × Gr Liv Area</td>
+<td>Quality–size interaction (r = 0.83; top predictor)</td>
 </tr>
 <tr class="odd">
-<td><a href="./reports/methods.html"><strong>Methods</strong></a></td>
-<td>Technical approach, pipeline design, and evaluation methodology</td>
+<td><code>HouseAge</code></td>
+<td>2010 − Year Built</td>
+<td>Age at time of sale</td>
 </tr>
 <tr class="even">
-<td><a href="./reports/data.html"><strong>Data</strong></a></td>
-<td>Dataset documentation, features, and preprocessing decisions</td>
+<td><code>RemodelAge</code></td>
+<td>2010 − Year Remod/Add</td>
+<td>Years since most recent renovation</td>
+</tr>
+<tr class="odd">
+<td><code>TotalBath</code></td>
+<td>Full + 0.5·Half + Bsmt Full + 0.5·Bsmt Half</td>
+<td>Aggregates four bathroom count columns</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Detailed notebooks:</strong></p>
-<ul>
-<li><a href="notebooks/01_eda.html">EDA Notebook</a> — Full exploratory analysis with all visualizations</li>
-<li><a href="notebooks/02_modeling.html">Modeling Notebook</a> — Complete training, evaluation, and interpretation</li>
-</ul>
+<p>Twenty quality and condition columns (<code>Exter Qual</code>, <code>Kitchen Qual</code>, <code>Bsmt Qual</code>, etc.) are ordinal-encoded — mapped to integers 5–0 for Excellent through None — rather than one-hot encoded. This preserves the natural ordering in a single integer column per feature, confirming what EDA shows: these ratings follow clear monotone relationships with price.</p>
 <hr>
 </section>
-<section id="project-at-a-glance" class="level2">
-<h2 class="anchored" data-anchor-id="project-at-a-glance">Project at a Glance</h2>
+<section id="eight-models-one-winner" class="level2">
+<h2 class="anchored" data-anchor-id="eight-models-one-winner">Eight Models, One Winner</h2>
+<p>Eight regression candidates are evaluated under identical 5-fold cross-validation on the log-transformed target. The only fair comparison uses the same preprocessing pipeline and the same five folds.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="results/cv_comparison.png" class="img-fluid figure-img" alt="Box plot comparing 5-fold CV RMSE across eight regression models. XGBoost and Elastic Net finish essentially tied at the top."></p>
+<figcaption>Cross-validation RMSE by model — lower is better. The near-tie between XGBoost and Elastic Net reflects the substantial linear structure in the data.</figcaption>
+</figure>
+</div>
 <table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Rank</th>
+<th>Model</th>
+<th>CV RMSE (log)</th>
+<th>CV R²</th>
+</tr>
+</thead>
 <tbody>
 <tr class="odd">
-<td><strong>Dataset</strong></td>
-<td>Ames Housing (De Cock, 2011) — 2,930 residential sales, 2006–2010</td>
+<td>1</td>
+<td><strong>XGBoost</strong></td>
+<td><strong>0.1168</strong></td>
+<td><strong>0.916</strong></td>
 </tr>
 <tr class="even">
-<td><strong>Task</strong></td>
-<td>Supervised regression: predict <code>SalePrice</code></td>
+<td>2</td>
+<td>Elastic Net</td>
+<td>0.1177</td>
+<td>0.915</td>
 </tr>
 <tr class="odd">
-<td><strong>Models compared</strong></td>
-<td>8 candidates: OLS through XGBoost</td>
+<td>3</td>
+<td>Lasso</td>
+<td>0.1196</td>
+<td>0.912</td>
 </tr>
 <tr class="even">
-<td><strong>Best model</strong></td>
-<td>XGBoost (tuned with RandomizedSearchCV)</td>
+<td>4</td>
+<td>Ridge</td>
+<td>0.1204</td>
+<td>0.911</td>
 </tr>
 <tr class="odd">
-<td><strong>Test R²</strong></td>
-<td>0.953</td>
+<td>5</td>
+<td>HistGradientBoosting</td>
+<td>0.1255</td>
+<td>0.903</td>
 </tr>
 <tr class="even">
-<td><strong>Test MAE</strong></td>
-<td>$12,306</td>
+<td>6</td>
+<td>Extra Trees</td>
+<td>0.1295</td>
+<td>0.897</td>
 </tr>
 <tr class="odd">
-<td><strong>Top predictor</strong></td>
-<td>QualArea (quality × living area interaction)</td>
+<td>7</td>
+<td>Random Forest</td>
+<td>0.1321</td>
+<td>0.892</td>
 </tr>
 <tr class="even">
-<td><strong>Code</strong></td>
-<td><a href="https://github.com/johbry17/Ames-Appraised">github.com/johbry17/Ames-Appraised</a></td>
+<td>8</td>
+<td>Linear Regression</td>
+<td>∞ (unstable)</td>
+<td>—</td>
 </tr>
 </tbody>
 </table>
+<p><strong>The near-tie at the top</strong> — XGBoost and Elastic Net separated by 0.001 log-RMSE — is worth pausing on. It says the price-feature relationships here are substantially linear. XGBoost’s gradient-boosted trees add value through interaction terms and nonlinearities, but those contributions are modest relative to the dominant linear signal from quality and area predictors. On a more nonlinear problem, the gap would be larger.</p>
+<p><strong>The Linear Regression result is not a code error.</strong> Unregularized OLS produces a CV RMSE of approximately 626 million on the log scale — predictions so far off that the metric is functionally meaningless. This is consistent with what happens when OLS encounters a high-dimensional design matrix with strong multicollinearity: the coefficient estimates become numerically unstable, producing predictions orders of magnitude outside any reasonable range. Ridge regression adds a small diagonal term that stabilizes the solution at essentially no cost on well-conditioned problems.</p>
+<p>XGBoost is selected for tuning. <code>RandomizedSearchCV</code> with 40 trials samples the hyperparameter space, finding a CV RMSE of 0.1166 — a marginal improvement over the untuned baseline of 0.1168. The default parameters were already reasonable; the search confirmed rather than transformed them.</p>
+<hr>
+</section>
+<section id="test-performance" class="level2">
+<h2 class="anchored" data-anchor-id="test-performance">Test Performance</h2>
+<p>The tuned model is evaluated once on the held-out test set (586 observations, never used during training or tuning):</p>
+<div class="callout callout-style-simple callout-note no-icon">
+<div class="callout-body d-flex">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-body-container">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>R²</strong></td>
+<td><strong>0.953</strong></td>
+</tr>
+<tr class="even">
+<td>RMSE (log scale)</td>
+<td>0.097</td>
+</tr>
+<tr class="odd">
+<td><strong>RMSE (dollar scale)</strong></td>
+<td><strong>$19,514</strong></td>
+</tr>
+<tr class="even">
+<td><strong>MAE (dollar scale)</strong></td>
+<td><strong>$12,306</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<p>For a typical house near the dataset median (~$163,000), the model is off by about $12,000 on average. The larger RMSE ($19,514) reflects occasional bigger misses on atypical properties — unusual feature combinations that sit outside the dense training distribution.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="results/prediction_scatter.png" class="img-fluid figure-img" alt="Scatter plot of predicted vs actual sale prices. Points cluster tightly along the identity line, with larger deviations visible for high-value properties."></p>
+<figcaption>Predicted vs.&nbsp;actual sale prices on the held-out test set, colored by absolute error. Points cluster tightly along the identity line, with larger deviations concentrated at the high end where training data is sparser.</figcaption>
+</figure>
+</div>
+<p>Residual analysis confirms no systematic bias across the price range: residuals are centered at zero with roughly uniform spread, with somewhat larger errors at the high end of the distribution — consistent with data sparsity, not a modeling failure.</p>
+<hr>
+</section>
+<section id="what-the-model-has-learned" class="level2">
+<h2 class="anchored" data-anchor-id="what-the-model-has-learned">What the Model Has Learned</h2>
+<section id="global-feature-importance" class="level3">
+<h3 class="anchored" data-anchor-id="global-feature-importance">Global feature importance</h3>
+<p>SHAP (SHapley Additive exPlanations) assigns each feature a contribution to each individual prediction, grounded in cooperative game theory. Unlike mean impurity importance, SHAP values are consistent across model types and reflect actual prediction behavior per observation.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="results/shap_summary.png" class="img-fluid figure-img" alt="SHAP beeswarm plot showing global feature importance. Each dot is one training observation. QualArea, Overall Qual, and TotalSF dominate, with positive SHAP values for high feature values as expected."></p>
+<figcaption>SHAP beeswarm: each dot is one training observation, positioned by its SHAP contribution. Red = high feature value, blue = low. The engineered <code>QualArea</code> interaction dominates, confirming that quality and size compound rather than add.</figcaption>
+</figure>
+</div>
+<p>The engineered <code>QualArea</code> interaction ranks first — confirming that the multiplicative combination captures variance that quality and area can’t explain individually. <code>Overall Qual</code> and <code>TotalSF</code> follow, then <code>Garage Cars</code>, <code>Kitchen Qual</code>, and <code>Year Built</code>. After controlling for every physical attribute, <code>MS Zoning</code> and several specific neighborhoods still appear prominently, capturing location premiums that no physical measurement fully explains.</p>
+<p>A note on interpretation: SHAP values quantify each feature’s <em>predictive</em> contribution per observation. A high SHAP value for <code>Overall Qual</code> means quality is an important driver of this model’s predictions — it doesn’t establish that renovating to a higher quality rating would produce the same dollar increase. The model predicts observed sale prices in historical market conditions, not causal effects.</p>
+</section>
+<section id="the-quality-area-interaction" class="level3">
+<h3 class="anchored" data-anchor-id="the-quality-area-interaction">The quality-area interaction</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="results/shap_dependence.png" class="img-fluid figure-img" alt="SHAP dependence plot for QualArea. SHAP values increase monotonically with QualArea, with higher Overall Qual values generating larger SHAP contributions at any given QualArea value."></p>
+<figcaption>SHAP dependence plot for <code>QualArea</code>, colored by <code>Overall Qual</code>. At any given <code>QualArea</code> value, higher quality generates a larger positive SHAP contribution — confirming the multiplicative structure.</figcaption>
+</figure>
+</div>
+<p>The dependence plot for <code>QualArea</code> (colored by <code>Overall Qual</code>) shows the interaction structure the model has learned. At any given <code>QualArea</code> value, higher <code>Overall Qual</code> generates larger positive contributions. A large high-quality home is more than the sum of its parts.</p>
+</section>
+<section id="a-single-prediction-decomposed" class="level3">
+<h3 class="anchored" data-anchor-id="a-single-prediction-decomposed">A single prediction decomposed</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="results/shap_waterfall.png" class="img-fluid figure-img" alt="SHAP waterfall plot for the single test observation with the largest prediction error."></p>
+<figcaption>SHAP waterfall for the worst-predicted test observation — the property where the model’s error was largest. Each bar shows how much one feature pushed the prediction above or below the baseline.</figcaption>
+</figure>
+</div>
+<p>The waterfall decomposes one prediction into individual feature contributions, showing how each attribute pushed the estimate up or down from the model’s baseline. The worst-predicted observation in the test set typically has unusual feature combinations — the model assembles a coherent explanation even when it misses.</p>
+<hr>
+</section>
+</section>
+<section id="limitations" class="level2">
+<h2 class="anchored" data-anchor-id="limitations">Limitations</h2>
+<p><strong>Geographic and temporal scope.</strong> All 2,927 observations are from Ames, Iowa, 2006–2010. The price structure the model learns is specific to one mid-size Midwest university town during a particular five-year window. Its predictions would not generalize to other markets or later time periods without retraining on local data.</p>
+<p><strong>What the model predicts is observed sale price, not intrinsic or future value.</strong> The dataset captures what buyers paid under the market conditions of 2006–2010. It includes foreclosure sales, partial transactions, and other non-arm’s-length deals that remain after the two most extreme outliers are removed.</p>
+<p><strong>Quality ratings are subjective.</strong> <code>Overall Qual</code> is the strongest predictor but is a human judgment, not an objective measurement. Consistent rating criteria are essential for any application relying on predictions from this model.</p>
+<p><strong>The features don’t capture everything.</strong> Interest rates, school quality, walkability, proximity to amenities — none are in the dataset. The model explains 95% of price variance on the test set, but the remaining 5% is real and partially explained by factors we can’t observe here.</p>
+<p><strong>Static random split.</strong> The train/test split is random rather than time-ordered, which may allow some temporal leakage. A split that trains on 2006–2008 and tests on 2009–2010 would better simulate deployment conditions and expose any drift in price-feature relationships across the housing cycle.</p>
+<hr>
+</section>
+<section id="explore-the-technical-work" class="level2">
+<h2 class="anchored" data-anchor-id="explore-the-technical-work">Explore the Technical Work</h2>
+<p>The full analysis lives in two supporting notebooks:</p>
+<table class="caption-top table">
+<tbody>
+<tr class="odd">
+<td><a href="notebooks/01_eda.html"><strong>EDA Notebook →</strong></a></td>
+<td>Exploratory analysis: distributions, correlations, neighborhood stratification, missing value diagnosis, feature engineering decisions, and the VIF analysis identifying multicollinearity</td>
+</tr>
+<tr class="even">
+<td><a href="notebooks/02_modeling.html"><strong>Modeling Notebook →</strong></a></td>
+<td>Complete training pipeline: 8-model cross-validated comparison, hyperparameter tuning, test-set evaluation, residual diagnostics, feature importance, and full SHAP analysis</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Code and data:</strong> <a href="https://github.com/johbry17/Ames-Appraised">github.com/johbry17/Ames-Appraised</a></p>
+<hr>
+<div class="callout callout-style-simple callout-note no-icon">
+<div class="callout-body d-flex">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-body-container">
+<p><strong>Reference:</strong> De Cock, D. (2011). Ames, Iowa: Alternative to the Boston Housing Data as an End of Semester Regression Project. <em>Journal of Statistics Education</em>, 19(3). <a href="http://jse.amstat.org/v19n3/decock.pdf" class="uri">http://jse.amstat.org/v19n3/decock.pdf</a></p>
+</div>
+</div>
+</div>
 
 
 </section>

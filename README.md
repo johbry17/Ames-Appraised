@@ -1,18 +1,22 @@
 # Ames Appraised: What Does a House Cost — and Why?
 
-![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-1.3%2B-orange?logo=scikit-learn&logoColor=white)
-![XGBoost](https://img.shields.io/badge/XGBoost-3.0%2B-green)
-![SHAP](https://img.shields.io/badge/SHAP-0.47%2B-purple)
-![Status](https://img.shields.io/badge/status-complete-brightgreen)
+![Status](https://img.shields.io/badge/status-in_review-teal)
 
 An end-to-end supervised regression project predicting residential sale prices from the **Ames Housing dataset**. The project covers the full machine learning workflow — exploratory analysis, feature engineering, cross-validated model comparison, hyperparameter tuning, and SHAP interpretation — and documents the reasoning behind every significant decision.
 
-**[Published report →](https://johbry17.github.io/Ames-Appraised/)**
+---
+
+## Publication
+
+| | |
+|---|---|
+| **Project Report** | [johbry17.github.io/Ames-Appraised](https://johbry17.github.io/Ames-Appraised/) |
+| **EDA Notebook** | [docs/notebooks/01_eda.html](https://johbry17.github.io/Ames-Appraised/notebooks/01_eda.html) |
+| **Modeling Notebook** | [docs/notebooks/02_modeling.html](https://johbry17.github.io/Ames-Appraised/notebooks/02_modeling.html) |
 
 ---
 
-## Results
+## Key Findings
 
 The tuned XGBoost model achieves the following on a held-out test set (586 observations, never used during training or tuning):
 
@@ -23,9 +27,15 @@ The tuned XGBoost model achieves the following on a held-out test set (586 obser
 | **MAE (dollar scale)** | **$12,306** |
 | RMSE (log scale) | 0.097 |
 
-For a typical house near the dataset median (~$163,000), the model is off by about $12,000 on average. The larger RMSE reflects occasional larger misses on atypical properties.
+For a typical house near the dataset median (~$163,000), the model is off by about $12,000 on average.
 
-### Cross-Validation Comparison (5-Fold, Log Scale)
+**The top predictor is an interaction term.** `QualArea` — overall quality × living area — ranks first by SHAP importance, outperforming either component alone. Quality and size compound in a housing market; a large high-quality home is worth more than the sum of its parts.
+
+**The near-tie with Elastic Net** (CV RMSE 0.117 vs 0.118) confirms substantial linear structure in the data. XGBoost's gradient boosting adds value mainly through interaction terms, not by overcoming a fundamentally nonlinear problem.
+
+**Unregularized OLS fails.** Linear Regression produces a CV RMSE of ~626 million on the log scale — predictions so far off the metric is meaningless. This reflects numerical instability from the high-dimensional, multicollinear design matrix after one-hot encoding. Ridge regression stabilizes this by design.
+
+### Cross-Validation Results (5-Fold, Log Scale)
 
 | Rank | Model | CV RMSE | CV R² |
 |---|---|---|---|
@@ -36,23 +46,7 @@ For a typical house near the dataset median (~$163,000), the model is off by abo
 | 5 | HistGradientBoosting | 0.126 | 0.903 |
 | 6 | Extra Trees | 0.130 | 0.897 |
 | 7 | Random Forest | 0.132 | 0.892 |
-| 8 | Linear Regression | ∞ (overflow) | −∞ |
-
-The near-tie between XGBoost and Elastic Net confirms substantial linear structure in the data. The Linear Regression failure (CV RMSE in the hundreds of millions) is intentional — it demonstrates why regularization exists, not a bug.
-
-### Top Predictors
-
-The engineered quality-area interaction (`QualArea = Overall Qual × Gr Liv Area`) ranks first, followed by `Overall Qual`, `TotalSF`, `Garage Cars`, and `Kitchen Qual`.
-
----
-
-## Deliverables
-
-| Deliverable | Link |
-|---|---|
-| **Published Quarto report** | [johbry17.github.io/Ames-Appraised](https://johbry17.github.io/Ames-Appraised/) |
-| **EDA notebook** | [docs/notebooks/01_eda.html](docs/notebooks/01_eda.html) |
-| **Modeling notebook** | [docs/notebooks/02_modeling.html](docs/notebooks/02_modeling.html) |
+| 8 | Linear Regression | ∞ (unstable) | — |
 
 ---
 
@@ -63,16 +57,11 @@ Ames-Appraised/
 ├── data/
 │   └── AmesHousing.csv          # Raw dataset (De Cock, 2011)
 │
-├── docs/                         # Rendered Quarto site (GitHub Pages)
-│   ├── index.html
-│   ├── reports/
-│   │   ├── overview.html
-│   │   ├── analysis.html
-│   │   ├── methods.html
-│   │   └── data.html
+├── docs/                         # Rendered publication (GitHub Pages)
+│   ├── index.html               # Project report
 │   └── notebooks/
-│       ├── 01_eda.html
-│       └── 02_modeling.html
+│       ├── 01_eda.html          # EDA notebook (converted)
+│       └── 02_modeling.html     # Modeling notebook (converted)
 │
 ├── models/
 │   └── xgboost_tuned.joblib     # Serialised final pipeline
@@ -80,12 +69,6 @@ Ames-Appraised/
 ├── notebooks/
 │   ├── 01_eda.ipynb             # Exploratory data analysis
 │   └── 02_modeling.ipynb        # Training, evaluation, interpretation
-│
-├── reports/                      # Quarto source files
-│   ├── overview.qmd
-│   ├── analysis.qmd
-│   ├── methods.qmd
-│   └── data.qmd
 │
 ├── results/                      # Generated figures and metric tables
 │   ├── cv_comparison.{csv,png}
@@ -115,8 +98,8 @@ Ames-Appraised/
 │   ├── observatory-light.scss   # Observatory theme for Quarto
 │   └── notebook-theme.css       # Observatory theme for notebook HTML
 │
-├── _quarto.yml                  # Quarto site configuration
-├── index.qmd                    # Site landing page
+├── _quarto.yml                  # Quarto configuration (single-page report)
+├── index.qmd                    # Project report source
 ├── README.md
 └── LICENSE
 ```
@@ -149,7 +132,6 @@ Raw data
 - Why OLS fails here (and why Ridge works)
 - Engineering QualArea as an interaction term
 - Log-transforming the target for linear models
-- Using RandomizedSearchCV vs. full nested CV
 
 ---
 
@@ -174,13 +156,15 @@ jupyter lab
 # Then run 01_eda.ipynb, then 02_modeling.ipynb
 ```
 
-### Render the Quarto site
+### Render the report
 
 ```bash
 quarto render
 ```
 
-### Regenerate notebook HTML
+This builds `docs/index.html` and automatically runs `convert_notebooks.py` to regenerate both notebook HTML files.
+
+### Regenerate notebook HTML only
 
 ```bash
 python scripts/convert_notebooks.py

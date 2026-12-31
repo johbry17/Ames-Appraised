@@ -8173,7 +8173,7 @@ pre code {
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <div class="nb-site-header">
   <span class="nb-site-title">Ames Appraised</span>
-  <span class="nb-nav-links"><a href="../index.html">Home</a> &nbsp;·&nbsp; <a href="../reports/overview.html">Overview</a> &nbsp;·&nbsp; <a href="../reports/analysis.html">Analysis</a> &nbsp;·&nbsp; <a href="../reports/methods.html">Methods</a> &nbsp;·&nbsp; <a href="01_eda.html">← EDA Notebook</a></span>
+  <span class="nb-nav-links"><a href="../index.html">Project Report</a> &nbsp;·&nbsp; <a href="01_eda.html">← EDA Notebook</a> &nbsp;·&nbsp; <a href="https://github.com/johbry17/Ames-Appraised">GitHub</a></span>
 </div>
 
 <main>
@@ -10030,7 +10030,7 @@ Top 15 features:
     <span class="n">shap</span><span class="o">.</span><span class="n">waterfall_plot</span><span class="p">(</span><span class="n">shap_single</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">max_display</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">show</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">fig_wf</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">gcf</span><span class="p">()</span>
     <span class="n">fig_wf</span><span class="o">.</span><span class="n">set_size_inches</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>
-    <span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"SHAP Waterfall — Largest Prediction Error (training sample)"</span><span class="p">)</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"SHAP Waterfall — Worst-Predicted Test Observation"</span><span class="p">)</span>
     <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
     <span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">RESULTS_DIR</span> <span class="o">/</span> <span class="s2">"shap_waterfall.png"</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s2">"tight"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">130</span><span class="p">)</span>
     <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>

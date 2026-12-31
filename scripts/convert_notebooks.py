@@ -27,11 +27,9 @@ NOTEBOOKS_TO_CONVERT = [
         "output": "01_eda.html",
         "label": "EDA Notebook",
         "nav_links": [
-            ("Home", "../index.html"),
-            ("Overview", "../reports/overview.html"),
-            ("Analysis", "../reports/analysis.html"),
-            ("Methods", "../reports/methods.html"),
+            ("Project Report", "../index.html"),
             ("Modeling Notebook →", "02_modeling.html"),
+            ("GitHub", "https://github.com/johbry17/Ames-Appraised"),
         ],
     },
     {
@@ -39,11 +37,9 @@ NOTEBOOKS_TO_CONVERT = [
         "output": "02_modeling.html",
         "label": "Modeling Notebook",
         "nav_links": [
-            ("Home", "../index.html"),
-            ("Overview", "../reports/overview.html"),
-            ("Analysis", "../reports/analysis.html"),
-            ("Methods", "../reports/methods.html"),
+            ("Project Report", "../index.html"),
             ("← EDA Notebook", "01_eda.html"),
+            ("GitHub", "https://github.com/johbry17/Ames-Appraised"),
         ],
     },
 ]

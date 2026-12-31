@@ -3,13 +3,10 @@
   output-dir: docs
   render:
     - index.qmd
-    - reports/overview.qmd
-    - reports/analysis.qmd
-    - reports/methods.qmd
-    - reports/data.qmd
   resources:
     - scripts/site.js
     - results/
+  post-render: python scripts/convert_notebooks.py
 
 website:
   title: "Ames Appraised"
@@ -19,16 +16,8 @@ website:
   back-to-top-navigation: true
   navbar:
     left:
-      - text: Home
+      - text: "Ames Appraised"
         href: index.qmd
-      - text: Overview
-        href: reports/overview.qmd
-      - text: Analysis
-        href: reports/analysis.qmd
-      - text: Methods
-        href: reports/methods.qmd
-      - text: Data
-        href: reports/data.qmd
     right:
       - text: "EDA Notebook"
         href: notebooks/01_eda.html
