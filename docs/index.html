@@ -220,7 +220,7 @@ ul.task-list li input[type="checkbox"] {
 <h2 class="anchored" data-anchor-id="the-dataset">The Dataset</h2>
 <p>The Ames Housing Dataset was compiled by Dean De Cock and published in 2011 as a richer, more contemporary alternative to the aging Boston Housing dataset. It documents residential sales in Ames, Iowa from January 2006 through July 2010 — a period that includes both the peak of the housing bubble and its early decline, introducing market-level variation that a purely stable dataset wouldn’t capture.</p>
 <p>What makes it valuable for regression work isn’t just the volume. It’s the depth: basement finish quality rated on a six-point scale, garage finishing status, the specific type of masonry veneer, whether central air conditioning is installed, the year of the most recent remodel. The dataset rewards careful feature engineering and penalizes lazy preprocessing.</p>
-<p>After removing two properties explicitly flagged in the original paper as partial sales — both with anomalously large living areas and anomalously low prices — 2,927 observations remain. An 80/20 random split produces 2,341 training observations and 586 for the held-out test set, which is not touched until final evaluation.</p>
+<p>After removing three properties explicitly flagged in the original paper as partial sales — all with anomalously large living areas and anomalously low prices — 2,927 observations remain. An 80/20 random split produces 2,341 training observations and 586 for the held-out test set, which is not touched until final evaluation.</p>
 <hr>
 </section>
 <section id="what-exploratory-analysis-reveals" class="level2">
@@ -345,7 +345,7 @@ ul.task-list li input[type="checkbox"] {
 <tr class="even">
 <td>8</td>
 <td>Linear Regression</td>
-<td>∞ (unstable)</td>
+<td>≈626 million (unstable)</td>
 <td>—</td>
 </tr>
 </tbody>

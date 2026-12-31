@@ -29,7 +29,7 @@ The Ames Housing Dataset was compiled by Dean De Cock and published in 2011 as a
 
 What makes it valuable for regression work isn't just the volume. It's the depth: basement finish quality rated on a six-point scale, garage finishing status, the specific type of masonry veneer, whether central air conditioning is installed, the year of the most recent remodel. The dataset rewards careful feature engineering and penalizes lazy preprocessing.
 
-After removing two properties explicitly flagged in the original paper as partial sales — both with anomalously large living areas and anomalously low prices — 2,927 observations remain. An 80/20 random split produces 2,341 training observations and 586 for the held-out test set, which is not touched until final evaluation.
+After removing three properties explicitly flagged in the original paper as partial sales — all with anomalously large living areas and anomalously low prices — 2,927 observations remain. An 80/20 random split produces 2,341 training observations and 586 for the held-out test set, which is not touched until final evaluation.
 
 ---
 
@@ -82,7 +82,7 @@ Eight regression candidates are evaluated under identical 5-fold cross-validatio
 | 5 | HistGradientBoosting | 0.1255 | 0.903 |
 | 6 | Extra Trees | 0.1295 | 0.897 |
 | 7 | Random Forest | 0.1321 | 0.892 |
-| 8 | Linear Regression | ∞ (unstable) | — |
+| 8 | Linear Regression | ≈626 million (unstable) | — |
 
 **The near-tie at the top** — XGBoost and Elastic Net separated by 0.001 log-RMSE — is worth pausing on. It says the price-feature relationships here are substantially linear. XGBoost's gradient-boosted trees add value through interaction terms and nonlinearities, but those contributions are modest relative to the dominant linear signal from quality and area predictors. On a more nonlinear problem, the gap would be larger.
 
