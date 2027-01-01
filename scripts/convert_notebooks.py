@@ -27,6 +27,13 @@ FONT_AWESOME_LINK = (
 )
 
 SITE_TITLE = "Ames Appraised"
+SITE_AUTHOR = "Bryan C. Johns"
+SITE_DESCRIPTION = (
+    "A machine learning study of residential sale prices in "
+    "Ames, Iowa, using regression models, feature engineering, "
+    "cross-validation, and SHAP interpretation to examine what drives housing values."
+)
+FAVICON_PATH = "../images/favicon.ico"
 PUBLICATION_URL = "https://johbry17.github.io/Ames-Appraised/"
 GITHUB_URL = "https://github.com/johbry17/Ames-Appraised"
 
@@ -37,7 +44,7 @@ NOTEBOOKS = [
         "label": "Exploratory Data Analysis",
         "nav_links": [
             ("Home", "../index.html"),
-            ("Modeling Notebook →", "02_modeling.html"),
+            ("Modeling →", "02_modeling.html"),
         ],
     },
     {
@@ -46,7 +53,7 @@ NOTEBOOKS = [
         "label": "Modeling & Evaluation",
         "nav_links": [
             ("Home", "../index.html"),
-            ("← EDA Notebook", "01_eda.html"),
+            ("← EDA", "01_eda.html"),
         ],
     },
 ]
@@ -115,6 +122,16 @@ def build_footer() -> str:
 """
 
 
+def build_metadata() -> str:
+    """Build document metadata for standalone notebook HTML pages."""
+    return f"""
+<meta name="author" content="{SITE_AUTHOR}">
+<meta name="description" content="{SITE_DESCRIPTION}">
+<link rel="icon" href="{FAVICON_PATH}" type="image/x-icon">
+<meta name="robots" content="index, follow">
+"""
+
+
 def convert_notebook(notebook_config, css_content):
     """Convert one notebook and inject the shared site header, CSS, and footer."""
     input_path = NOTEBOOK_DIR / notebook_config["input"]
@@ -131,11 +148,11 @@ def convert_notebook(notebook_config, css_content):
 
     html, _ = exporter.from_notebook_node(notebook)
 
-    css_injection = (
-        f"\n{FONT_AWESOME_LINK}\n"
-        f"<style>\n{css_content}\n</style>\n"
-    )
-    html = html.replace("</head>", f"{css_injection}</head>", 1)
+    html = html.replace("<title>Notebook</title>", f"<title>{SITE_TITLE}</title>", 1,)
+    metadata_injection = build_metadata()
+
+    css_injection = f"\n{FONT_AWESOME_LINK}\n<style>\n{css_content}\n</style>\n"
+    html = html.replace("</head>", f"{metadata_injection}\n{css_injection}\n</head>", 1)
 
     body_start = html.find("<body")
     if body_start >= 0:
