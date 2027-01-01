@@ -1,8 +1,16 @@
 ---
 title: "Ames Appraised"
 subtitle: "Quality times area: a regression story"
-author: "Bryan C. Johns"
+author: "Bryan Johns"
 date: "January 2027"
+date-format: "MMMM YYYY"
+format:
+  html:
+    include-before-body:
+      text: |
+        <div style="text-align: center; margin-bottom: 1.5rem; border-radius: 8px; overflow: hidden;">
+          <img src="images/ames_hero_alt.png" alt="A realistic American home transitions into an architectural wireframe, revealing the measurable structural features used by a machine-learning model to predict property values." style="max-width: 100%; height: auto;">
+        </div>
 ---
 
 [In Review]{.badge .rounded-pill style="background-color: #fef3c7; color: #92400e; border: 1px solid #f59e0b;"}

@@ -10,9 +10,16 @@
 
 website:
   title: "Ames Appraised"
-  description: "A supervised regression project predicting residential sale prices from the Ames Housing dataset."
+  description: "A machine learning study of residential sale prices in Ames, Iowa, using regression models, feature engineering, cross-validation, and SHAP interpretation to examine what drives housing values."
   site-url: "https://johbry17.github.io/Ames-Appraised/"
-  open-graph: true
+  favicon: images/favicon.ico
+  open-graph:
+    image: "/images/ames-open-graph-alt.png"
+    image-alt: "A realistic American home transitions into an architectural wireframe, revealing the measurable structural features used by a machine-learning model to predict property values."
+  twitter-card:
+    image: "/images/ames-open-graph-alt.png"
+    image-alt: "A realistic American home transitions into an architectural wireframe, revealing the measurable structural features used by a machine-learning model to predict property values."
+    card-style: summary_large_image
   back-to-top-navigation: true
   navbar:
     left:
@@ -26,14 +33,14 @@ website:
       - icon: github
         href: https://github.com/johbry17/Ames-Appraised
   page-footer:
-    left: "Dataset: De Cock (2011), <em>Journal of Statistics Education</em> 19(3)"
+    left: "Dataset: <a href='http://jse.amstat.org/v19n3/decock.pdf'>Ames Housing — De Cock (2011)</a>"
     center: "© <span id='copyright-year'>2026</span> Bryan C. Johns"
     right:
-      - text: Portfolio
+      - text: "{{< fa laptop-code >}} Portfolio"
         href: https://informedwanderer.com
-      - text: LinkedIn
+      - text: "{{< fa brands linkedin >}} LinkedIn"
         href: https://www.linkedin.com/in/b-johns/
-      - text: GitHub
+      - text: "{{< fa brands github >}} GitHub"
         href: https://github.com/johbry17
 
 format:

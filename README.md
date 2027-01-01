@@ -2,7 +2,20 @@
 
 ![Status](https://img.shields.io/badge/status-in_review-teal)
 
+🔗 [Read the full report](https://johbry17.github.io/Ames-Appraised/) |
+
 An end-to-end supervised regression project predicting residential sale prices from the **Ames Housing dataset**. The project covers the full machine learning workflow — exploratory analysis, feature engineering, cross-validated model comparison, hyperparameter tuning, and SHAP interpretation — and documents the reasoning behind every significant decision.
+
+## Table of Contents
+
+- [Publication](#publication)
+- [Key Findings](#key-findings)
+  - [Cross-Validation Results](#cross-validation-results-5-fold-log-scale)
+- [Repository Structure](#repository-structure)
+- [Methodology](#methodology)
+- [Setup and Reproduction](#setup-and-reproduction)
+- [Data Source](#data-source)
+- [Technologies](#technologies)
 
 ---
 
@@ -112,7 +125,7 @@ The project follows a standard supervised regression workflow:
 
 ```
 Raw data
-  → Outlier removal (2 partial sales)
+  → Outlier removal (3 partial sales)
   → Structural NaN fill ("None"/0 for absent features)
   → Ordinal encoding (20 quality/condition columns)
   → Feature engineering (TotalSF, QualArea, HouseAge, TotalBath, etc.)
